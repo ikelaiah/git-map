@@ -5,7 +5,6 @@ const {
   commands,
   toolCommands,
   statusScenarios,
-  statusDetectors,
   sampleStatusOutput,
   commandJourneys
 } = window.gitMapData;
@@ -688,39 +687,12 @@ function focusStatusScenario(scenario, options = {}) {
   }
 }
 
-function scenarioById(scenarioId) {
-  return statusScenarios.find((scenario) => scenario.id === scenarioId);
-}
-
 function filteredNextCommands(scenario) {
   return scenario.next.filter((command) => riskFilter === "all" || !isRiskyCommandText(command));
 }
 
 function renderCommandPills(commandItems) {
   return commandItems.map((command) => `<code>${escapeHtml(command)}</code>`).join("");
-}
-
-function statusMatchesFromText(value) {
-  const text = value.trim().toLowerCase();
-  if (!text) {
-    return [];
-  }
-  const matches = statusDetectors
-    .filter((detector) => detector.patterns.some((pattern) => text.includes(pattern.toLowerCase())))
-    .map((detector) => ({
-      detector,
-      scenario: scenarioById(detector.scenarioId)
-    }))
-    .filter((match) => match.scenario)
-    .sort((a, b) => b.detector.priority - a.detector.priority);
-  const seen = new Set();
-  return matches.filter((match) => {
-    if (seen.has(match.scenario.id)) {
-      return false;
-    }
-    seen.add(match.scenario.id);
-    return true;
-  });
 }
 
 function renderStatusAnalysis(matches, hasInput = Boolean(statusPaste?.value.trim())) {
@@ -782,7 +754,7 @@ function renderStatusAnalysis(matches, hasInput = Boolean(statusPaste?.value.tri
 
 function analyzeStatus(options = {}) {
   const shouldFocus = options.focus !== false;
-  const matches = statusMatchesFromText(statusPaste?.value || "");
+  const matches = window.statusMatchesFromText(statusPaste?.value || "");
   renderStatusAnalysis(matches);
   if (shouldFocus && matches[0]) {
     focusStatusScenario(matches[0].scenario, { scroll: false });

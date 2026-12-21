@@ -4,6 +4,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { loadBrowserGlobals } from "./helpers.mjs";
+
+const { panicData } = loadBrowserGlobals(["src/panic-data.js"]);
 
 const gitExecutable = process.platform === "win32" ? "git.exe" : "git";
 const gitAvailable = spawnSync(gitExecutable, ["--version"], { encoding: "utf8" }).status === 0;
@@ -73,19 +76,100 @@ test("wrong-branch recovery preserves staged work only with stash pop --index", 
   });
 });
 
-test("accidental commits on main remain reachable after moving a branch pointer", { skip: gitSkip }, () => {
+// These cards use simple space-separated Git arguments. Never invoke a shell.
+function runRecovery(directory, id, values = {}) {
+  const card = panicData.recoveries.find(card => card.id === id);
+  for (const { command } of card.commands) {
+    const [program, ...args] = command.split(" ");
+    assert.equal(program, "git");
+    git(directory, args.map(arg => values[arg] ?? arg));
+  }
+}
+
+for (const dirty of [false, true]) {
+  test("moving main keeps commits and " + (dirty ? "pending edits" : "a clean tree"), { skip: gitSkip }, () => {
+    withTemporaryDirectory((directory) => {
+      makeRepository(directory);
+      const base = output(directory, ["rev-parse", "HEAD"]);
+      const file = path.join(directory, "README.md");
+      for (const change of ["first", "second"]) {
+        writeFileSync(file, change + "\n");
+        git(directory, ["commit", "-am", change]);
+      }
+      const tip = output(directory, ["rev-parse", "HEAD"]);
+      // Even if someone misses the clean-tree warning, the commands must preserve edits.
+      if (dirty) {
+        writeFileSync(file, "staged\n");
+        git(directory, ["add", "README.md"]);
+        writeFileSync(file, "unstaged\n");
+      }
+      runRecovery(directory, "panic-commit-on-main", {
+        "<feature-branch>": "feature/rescued",
+        "<main-original-sha>": base
+      });
+      assert.equal(output(directory, ["branch", "--show-current"]), "feature/rescued");
+      assert.equal(output(directory, ["rev-parse", "main"]), base);
+      assert.equal(output(directory, ["rev-parse", "HEAD"]), tip);
+      assert.equal(output(directory, ["show", ":README.md"]), dirty ? "staged" : "second");
+      assert.equal(readText(file), dirty ? "unstaged\n" : "second\n");
+      assert.equal(status(directory), dirty ? "MM README.md" : "");
+    });
+  });
+}
+
+for (const file of ["extra.txt", "README.md"]) {
+  test("amending excludes " + file + " but keeps the working copy", { skip: gitSkip }, () => {
+    withTemporaryDirectory((directory) => {
+      makeRepository(directory);
+      writeFileSync(path.join(directory, file), "unwanted\n");
+      writeFileSync(path.join(directory, "keep.txt"), "wanted\n");
+      git(directory, ["add", "."]);
+      git(directory, ["commit", "-m", "keep this message"]);
+      runRecovery(directory, "panic-commit-mistake-local", { "<unwanted-file>": file });
+      assert.equal(output(directory, ["diff", "--name-only", "HEAD~1", "HEAD"]), "keep.txt");
+      assert.equal(output(directory, ["log", "-1", "--format=%s"]), "keep this message");
+      assert.equal(readText(path.join(directory, file)), "unwanted\n");
+    });
+  });
+}
+
+test("amending includes a forgotten file and keeps the message", { skip: gitSkip }, () => {
   withTemporaryDirectory((directory) => {
     makeRepository(directory);
-    writeFileSync(path.join(directory, "feature.txt"), "preserve me\n");
-    git(directory, ["add", "feature.txt"]);
-    git(directory, ["commit", "-m", "accidental main commit"]);
-    git(directory, ["branch", "feature/rescued"]);
-    git(directory, ["reset", "--hard", "HEAD~1"]);
+    writeFileSync(path.join(directory, "forgotten file.txt"), "included\n");
+    runRecovery(directory, "panic-forgotten-file", { "<forgotten-file>": "forgotten file.txt" });
+    assert.equal(output(directory, ["show", "HEAD:forgotten file.txt"]), "included");
+    assert.equal(output(directory, ["log", "-1", "--format=%s"]), "base");
+    assert.equal(status(directory), "");
+  });
+});
 
-    assert.notEqual(git(directory, ["show", "main:feature.txt"], { allowFailure: true }).status, 0);
-    git(directory, ["switch", "feature/rescued"]);
-    assert.equal(readText(path.join(directory, "feature.txt")), "preserve me\n");
-    assert.match(output(directory, ["log", "--oneline", "-1"]), /accidental main commit/);
+test("message-only amend excludes unrelated staged changes", { skip: gitSkip }, () => {
+  withTemporaryDirectory((directory) => {
+    makeRepository(directory);
+    writeFileSync(path.join(directory, "README.md"), "later\n");
+    git(directory, ["add", "README.md"]);
+    const card = panicData.recoveries.find(card => card.id === "panic-commit-message");
+    const amend = card.commands.find(step => step.command.startsWith("git commit"));
+    git(directory, [...amend.command.split(" ").slice(1), "-m", "corrected"]);
+    assert.equal(output(directory, ["log", "-1", "--format=%s"]), "corrected");
+    assert.equal(output(directory, ["show", "HEAD:README.md"]), "base");
+    assert.equal(output(directory, ["show", ":README.md"]), "later");
+  });
+});
+
+test("a recently dropped stash can be found and applied by commit ID", { skip: gitSkip }, () => {
+  withTemporaryDirectory((directory) => {
+    makeRepository(directory);
+    const file = path.join(directory, "README.md");
+    writeFileSync(file, "stashed\n");
+    git(directory, ["stash", "push"]);
+    const sha = output(directory, ["rev-parse", "stash"]);
+    git(directory, ["stash", "drop"]);
+    assert.equal(readText(file), "base\n");
+    assert.ok(output(directory, ["fsck", "--no-reflogs"]).includes(sha));
+    runRecovery(directory, "panic-lost-stash", { "<dangling-sha>": sha });
+    assert.equal(readText(file), "stashed\n");
   });
 });
 

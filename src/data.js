@@ -653,55 +653,55 @@ const statusDetectors = [
     scenarioId: "conflict",
     label: "Conflict markers",
     priority: 100,
-    patterns: ["unmerged paths", "both modified:", "both added:", "deleted by us:", "deleted by them:", "CONFLICT", "fix conflicts and run"]
+    pattern: /^(?:You have unmerged paths\.|Unmerged paths:|CONFLICT(?: \([^)]+\))?:|[ \t]*(?:both modified|both added|both deleted|added by us|added by them|deleted by us|deleted by them):[ \t])/im
   },
   {
     scenarioId: "diverged",
     label: "Diverged branch",
     priority: 88,
-    patterns: ["have diverged", "and have 1 and", "different commits each"]
+    pattern: /^Your branch and '.+' have diverged\b/im
   },
   {
     scenarioId: "staged",
     label: "Staged snapshot",
     priority: 82,
-    patterns: ["changes to be committed"]
+    pattern: /^Changes to be committed:/im
   },
   {
     scenarioId: "unstaged",
     label: "Unstaged edits",
     priority: 78,
-    patterns: ["changes not staged for commit"]
+    pattern: /^Changes not staged for commit:/im
   },
   {
     scenarioId: "untracked",
     label: "Untracked files",
     priority: 74,
-    patterns: ["untracked files:"]
+    pattern: /^Untracked files:/im
   },
   {
     scenarioId: "behind",
     label: "Behind remote",
     priority: 68,
-    patterns: ["your branch is behind"]
+    pattern: /^Your branch is behind\b/im
   },
   {
     scenarioId: "ahead",
     label: "Ahead of remote",
     priority: 64,
-    patterns: ["your branch is ahead"]
+    pattern: /^Your branch is ahead\b/im
   },
   {
     scenarioId: "new-repo",
     label: "No commits yet",
     priority: 58,
-    patterns: ["no commits yet", "initial commit"]
+    pattern: /^(?:No commits yet|Initial commit)[ \t]*$/im
   },
   {
     scenarioId: "clean",
     label: "Clean tree",
     priority: 10,
-    patterns: ["nothing to commit, working tree clean", "working tree clean"]
+    pattern: /^(?:nothing to commit, )?working tree clean[ \t]*$/im
   }
 ];
 

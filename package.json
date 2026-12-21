@@ -1,6 +1,6 @@
 {
   "name": "git-map",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Visual Git sandbox for mapping status, experimenting with branches, and recovering from common mistakes.",
   "scripts": {

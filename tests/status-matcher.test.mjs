@@ -2,35 +2,26 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { loadBrowserGlobals } from "./helpers.mjs";
 
-const { gitMapData } = loadBrowserGlobals(["src/data.js"]);
-const { statusDetectors, statusScenarios } = gitMapData;
-
-const scenarioById = (id) => statusScenarios.find((scenario) => scenario.id === id);
-
-function matchStatus(value) {
-  const text = value.trim().toLowerCase();
-  if (!text) {
-    return [];
-  }
-  const matches = statusDetectors
-    .filter((detector) => detector.patterns.some((pattern) => text.includes(pattern.toLowerCase())))
-    .map((detector) => ({ detector, scenario: scenarioById(detector.scenarioId) }))
-    .filter((match) => match.scenario)
-    .sort((a, b) => b.detector.priority - a.detector.priority);
-  const seen = new Set();
-  return matches.filter((match) => {
-    if (seen.has(match.scenario.id)) {
-      return false;
-    }
-    seen.add(match.scenario.id);
-    return true;
-  });
-}
+const { statusMatchesFromText: matchStatus } = loadBrowserGlobals(["src/data.js", "src/status-matcher.js"]);
 
 describe("status matcher", () => {
   it("returns nothing for empty input", () => {
-    assert.deepEqual(matchStatus(""), []);
-    assert.deepEqual(matchStatus("   "), []);
+    assert.equal(matchStatus("").length, 0);
+    assert.equal(matchStatus("   ").length, 0);
+  });
+
+  it("ignores conflict keywords in branch names, paths and prose", () => {
+    const clean = matchStatus("On branch fix-conflict\r\nnothing to commit, working tree clean\r\n");
+    assert.deepEqual(Array.from(clean, m => m.scenario.id), ["clean"]);
+    const files = matchStatus("Changes not staged for commit:\n\tmodified: conflict.md\nUntracked files:\n\tworking tree clean\n\tCONFLICT");
+    assert.deepEqual(Array.from(files, m => m.scenario.id), ["unstaged", "untracked"]);
+    assert.equal(matchStatus("We resolved a conflict yesterday.").length, 0);
+  });
+
+  it("recognizes Git conflict diagnostics and unmerged file states", () => {
+    for (const line of ["CONFLICT (content): Merge conflict in x", "Unmerged paths:", "  deleted by them: x", "  both added: x"]) {
+      assert.equal(matchStatus(line)[0].scenario.id, "conflict");
+    }
   });
 
   it("detects a clean working tree", () => {
@@ -108,7 +99,7 @@ describe("status matcher", () => {
   });
 
   it("returns no false matches for whitespace-only input", () => {
-    assert.deepEqual(matchStatus("\n\n\t   \n"), []);
+    assert.equal(matchStatus("\n\n\t   \n").length, 0);
   });
 
   it("does not match the word 'clean' in unrelated prose", () => {

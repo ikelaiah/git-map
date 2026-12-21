@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.2] - 2026-12-21
+
+### Fixed
+
+- Move accidental commits off main without a hard reset. Verify the new branch before moving main.
+- Separate fixes for unwanted files, forgotten files and incorrect commit messages. Clarify what can be recovered after a hard reset.
+- Match Git status lines more precisely so a branch like `fix-conflict` no longer triggers merge instructions.
+
+### Added
+
+- Test the same status matcher used by the browser and exercise recovery commands in temporary Git repositories.
+
 ## [1.4.1] - 2026-09-04
 
 ### Fixed

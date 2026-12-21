@@ -3,7 +3,7 @@
 [Live Demo](https://ikelaiah.github.io/git-map/)
 [GitHub Repository](https://github.com/ikelaiah/git-map)
 
-[![Version](https://img.shields.io/badge/Version-1.4.1-2f6fed?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.4.2-2f6fed?style=for-the-badge)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-34d399?style=for-the-badge)](LICENSE)
 [![No Build](https://img.shields.io/badge/Build-none-3bc5a7?style=for-the-badge)](index.html)
 [![Dependencies](https://img.shields.io/badge/Dependencies-none-22c55e?style=for-the-badge)](package.json)
@@ -100,6 +100,7 @@ The project stays no-build and dependency-free, split by responsibility:
 - `src/styles.css`: theme tokens, layout, and responsive styles.
 - `src/version.js`: shared browser-side version label for the HTML pages.
 - `src/data.js`: Git areas, command flows, before/after previews, status detectors, and scenario journeys.
+- `src/status-matcher.js`: shared matcher for English Git output in the browser and tests.
 - `src/branch-map-model.js`: pure branch sandbox constants, command generators, and validation helpers.
 - `src/panic-data.js`: Panic Recovery scenarios and decision-tree definition.
 - `src/app.js`: rendering, SVG map drawing, and interactions.

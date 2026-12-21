@@ -20,36 +20,66 @@ window.panicData = (() => {
       id: "panic-commit-on-main",
       title: "I committed to main by accident (not pushed yet)",
       reversibility: "caution",
-      diagnosis: "You made one or more commits directly on main, but you have not pushed. You can move those commits onto a feature branch and rewind main locally. The rewind step uses git reset --hard, which is destructive — capture the feature branch first so the work survives.",
+      diagnosis: "Only use this for unpublished commits at the tip of main. Save any unfinished work first. Stop if a command fails or you are unsure where main should point.",
       commands: [
-        { command: "git log --oneline -5", note: "Note the SHA of the commit main was on before your accidental commits." },
-        { command: "git branch <feature-branch>", note: "Create a feature branch that points at your current commit, preserving the work." },
-        { command: "git reset --hard <main-original-sha>", note: "Rewind main back to where it was. Safe here because main has not been pushed since the accident." },
-        { command: "git switch <feature-branch>", note: "Continue your work on the new branch." }
+        { command: "git status", note: "Continue only on main with a clean working tree and no operation in progress." },
+        { command: "git log --oneline --decorate", note: "Find the last good commit before all the accidental commits. Use its ID for <main-original-sha>." },
+        { command: "git switch -c <feature-branch>", note: "Use a new branch name. Stop if Git cannot create it." },
+        { command: "git branch -v", note: "Check that the star marks your new branch and that it points to the same commit as main." },
+        { command: "git branch -f main <main-original-sha>", note: "Move local main back to the verified commit. Stay on the feature branch." },
+        { command: "git log --oneline --decorate", note: "Check that your feature branch has the accidental commits and main marks the last good commit." }
       ],
-      whyItWorks: "Creating the new branch first captures your commits by name. Resetting main with --hard then moves only main back; your commits stay on the feature branch because the branch you just created still points at them.",
-      avoidNextTime: "Configure your editor or shell prompt to show the current branch. Some teams also protect main locally with a pre-commit hook."
+      whyItWorks: "Both branches initially point to the same commit. Moving only the main label leaves your commits on the new branch and keeps the index and working files intact.",
+      avoidNextTime: "Create a feature branch before editing and check the branch name before committing."
     },
     {
       id: "panic-commit-mistake-local",
-      title: "My last commit has a mistake (not pushed yet)",
+      title: "I included an unwanted file in my last local commit",
       reversibility: "caution",
-      diagnosis: "You committed but the message is wrong, you forgot a file, or you included something you should not have. Because the commit is local, you can amend it freely.",
+      diagnosis: "Use this for an unpublished commit with one parent. For a first commit, a merge, or an exposed secret, stop and get specific guidance.",
       commands: [
-        { command: "git status", note: "See what is currently in the workspace and staging area." },
-        { command: "git add <forgotten-file>", note: "Stage anything that should have been in the commit." },
-        { command: "git reset HEAD <unwanted-file>", note: "Unstage anything that should not be in the commit." },
-        { command: "git commit --amend", note: "Replace the last commit with the new staged snapshot and edit the message." },
-        { command: "git commit --amend --no-edit", note: "Use this variant if you only fixed the files and want to keep the original message." }
+        { command: "git status", note: "Stop if anything is already staged or another Git operation is in progress." },
+        { command: "git restore --source=HEAD~1 --staged -- <unwanted-file>", note: "Put the previous version in the staging area. A newly added file becomes untracked after the amend." },
+        { command: "git diff --staged", note: "Continue only if the staged change reverses exactly what you want to remove." },
+        { command: "git commit --amend --no-edit", note: "Replace the last commit and keep its message." },
+        { command: "git status", note: "Your local file remains on disk. Check for untracked or unstaged changes before staging again." }
       ],
-      whyItWorks: "git commit --amend rewrites the most recent commit using whatever is currently staged. The old commit is replaced rather than added on top, which is safe as long as nobody else has pulled it yet.",
-      avoidNextTime: "Glance at git status and git diff --staged before committing. Use git commit -v to see the diff in your editor while writing the message."
+      whyItWorks: "HEAD~1 names the previous commit. Restoring only the staging area changes the snapshot used by amend while leaving your working file alone.",
+      avoidNextTime: "Review git diff --staged before committing."
+    },
+    {
+      id: "panic-forgotten-file",
+      title: "I forgot a file in my last local commit",
+      reversibility: "caution",
+      diagnosis: "Only amend an unpublished commit. Anything already staged will also be included.",
+      commands: [
+        { command: "git status", note: "Stop if unrelated work is staged or another Git operation is in progress." },
+        { command: "git add -- <forgotten-file>", note: "Stage the file you meant to include." },
+        { command: "git diff --staged", note: "Continue only if everything shown belongs in the commit." },
+        { command: "git commit --amend --no-edit", note: "Replace the last commit and keep its message." },
+        { command: "git show --stat HEAD", note: "Verify the file is included." }
+      ],
+      whyItWorks: "Amending replaces the last commit with the snapshot in the staging area.",
+      avoidNextTime: "Check git status for unstaged and untracked files before committing."
+    },
+    {
+      id: "panic-commit-message",
+      title: "I wrote the wrong message on my last local commit",
+      reversibility: "caution",
+      diagnosis: "Only change the message if you have not pushed the commit.",
+      commands: [
+        { command: "git status", note: "Stop if another Git operation is in progress." },
+        { command: "git commit --amend --only", note: "Edit the message in your editor, then save and close it." },
+        { command: "git log -1", note: "Check the new message." }
+      ],
+      whyItWorks: "With no file paths, --only keeps staged changes out of the replacement commit. The new message changes the commit ID.",
+      avoidNextTime: "Read the message once before saving it."
     },
     {
       id: "panic-reset-hard-lost-edits",
       title: "I ran git reset --hard and lost my edits",
       reversibility: "danger",
-      diagnosis: "git reset --hard discards uncommitted edits. If those edits were never committed, they are gone. If they were committed even briefly, reflog may help you locate the commit; recover it as soon as possible because reflog entries are temporary.",
+      diagnosis: "git reset --hard discards uncommitted edits. For uncommitted edits, check editor history and backups first. Previously staged content may survive as Git objects. The reflog steps below only help with committed work. Act quickly because reflog entries are temporary.",
       commands: [
         { command: "git reflog", note: "Look for a recent entry that mentions HEAD@{n}: commit or HEAD@{n}: ... before the reset." },
         { command: "git switch -c rescue <reflog-sha>", note: "Create a rescue branch at the commit you want back." },
@@ -58,7 +88,7 @@ window.panicData = (() => {
         { command: "git merge rescue", note: "Bring the rescued commits back into your working branch." }
       ],
       whyItWorks: "Reflog records recent positions of HEAD and branch refs, so a reset can leave a committed snapshot discoverable for a while. Retention and garbage collection depend on repository configuration and reachability. Create a rescue branch immediately once you find the commit.",
-      avoidNextTime: "Commit early and often, even with throwaway messages. A commit is recoverable; an uncommitted edit is not. Prefer git restore or git stash over git reset --hard for cleanup."
+      avoidNextTime: "Commit early and often, even with throwaway messages. Stash unfinished changes before a reset and verify the stash contains your work."
     },
     {
       id: "panic-detached-head",
@@ -111,7 +141,7 @@ window.panicData = (() => {
       diagnosis: "Stashes have short names like stash@{0} and they shift when you add new ones. If you popped or dropped a stash, it is removed from the list. The recovery window is temporary and recovery is not guaranteed, so investigate immediately.",
       commands: [
         { command: "git stash list", note: "Check whether the stash is still in the list under a different index." },
-        { command: "git fsck --no-reflog | findstr dangling", note: "On Windows PowerShell. Use grep dangling on macOS or Linux. Lists dangling commits, which is where dropped stashes go." },
+        { command: "git fsck --no-reflogs", note: "If the stash was dropped, look for dangling commit lines. A dropped stash may still be there." },
         { command: "git show <dangling-sha>", note: "Inspect a candidate commit to see if it is the stash you want." },
         { command: "git stash apply <dangling-sha>", note: "Apply the dangling stash commit back into your workspace." }
       ],
@@ -186,7 +216,9 @@ window.panicData = (() => {
             options: [
               { id: "committed/local/wrong-branch", label: "It is on the wrong branch", recoveryId: "panic-wrong-branch-local" },
               { id: "committed/local/on-main", label: "It is on main and should not be", recoveryId: "panic-commit-on-main" },
-              { id: "committed/local/mistake", label: "It contains a mistake", recoveryId: "panic-commit-mistake-local" },
+              { id: "committed/local/mistake", label: "It includes an unwanted file", recoveryId: "panic-commit-mistake-local" },
+              { id: "committed/local/forgotten", label: "I forgot a file", recoveryId: "panic-forgotten-file" },
+              { id: "committed/local/message", label: "The message is wrong", recoveryId: "panic-commit-message" },
               { id: "committed/local/secret", label: "It includes a secret or a huge file", recoveryId: "panic-secrets-committed" }
             ]
           },

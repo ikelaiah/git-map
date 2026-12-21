@@ -1,3 +1,4 @@
+import { types } from "node:util";
 import fs from "node:fs";
 import vm from "node:vm";
 import { validatePanicData } from "./panic-validator.mjs";
@@ -205,8 +206,8 @@ if (!data) {
     if (typeof detector.priority !== "number") {
       fail(`Status detector "${detector.scenarioId}" is missing numeric priority.`);
     }
-    if (!Array.isArray(detector.patterns) || detector.patterns.length === 0 || !detector.patterns.every(isNonEmptyString)) {
-      fail(`Status detector "${detector.scenarioId}" is missing string patterns.`);
+    if (!types.isRegExp(detector.pattern) || detector.pattern.global || detector.pattern.sticky) {
+      fail(`Status detector "${detector.scenarioId}" needs a non-stateful regular expression.`);
     }
   });
 

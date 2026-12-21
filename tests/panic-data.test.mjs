@@ -102,7 +102,7 @@ describe("panicData", () => {
       /force-with-lease/,
       /reset --soft/,
       /commit --amend/,
-      /branch -D\b/,
+      /branch -[Df]\b/,
       /clean -fd?\b/
     ];
     const offenders = [];

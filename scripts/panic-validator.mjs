@@ -1,5 +1,5 @@
 const VALID_REVERSIBILITY = new Set(["safe", "caution", "danger"]);
-const DESTRUCTIVE_OR_REWRITING_COMMAND = /(?:--force(?:-with-lease)?|\bpush -f\b|\breset --(?:hard|soft)\b|\bcommit --amend\b|\bfilter-repo\b|\bbranch -D\b|\bclean -fd?\b)/;
+const DESTRUCTIVE_OR_REWRITING_COMMAND = /(?:--force(?:-with-lease)?|\bpush -f\b|\breset --(?:hard|soft)\b|\bcommit --amend\b|\bfilter-repo\b|\bbranch -[Df]\b|\bclean -fd?\b)/;
 
 function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
