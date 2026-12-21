@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0] - 2026-12-21
+
+### Added
+
+- Choose a starting point on the Flow Map and dismiss tips independently on each page.
+- Check the result of each of the 26 mapped commands and see which changes can be undone.
+
+### Changed
+
+- Expand command cards and journey steps for details. The spotlight shows the full explanation and risk warnings stay visible on command cards.
+- Start the daily routine with a status check and review staged changes before committing.
+- Separate command guides and onboarding from the main app and version label. Validate verification and recovery guidance for every mapped command.
+
 ## [1.4.2] - 2026-12-21
 
 ### Fixed

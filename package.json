@@ -1,11 +1,11 @@
 {
   "name": "git-map",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "private": true,
   "description": "Visual Git sandbox for mapping status, experimenting with branches, and recovering from common mistakes.",
   "scripts": {
     "test": "npm run test:unit && npm run test:git && npm run validate",
-    "test:unit": "node --test tests/branch-model.test.mjs tests/cross-file-constants.test.mjs tests/panic-data.test.mjs tests/status-matcher.test.mjs tests/validator.test.mjs",
+    "test:unit": "node --test tests/branch-model.test.mjs tests/cross-file-constants.test.mjs tests/learning.test.mjs tests/panic-data.test.mjs tests/status-matcher.test.mjs tests/validator.test.mjs",
     "test:git": "node --test tests/git-integration.test.mjs",
     "validate": "node scripts/validate.mjs"
   }

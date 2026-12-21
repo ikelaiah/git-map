@@ -3,7 +3,7 @@
 [Live Demo](https://ikelaiah.github.io/git-map/)
 [GitHub Repository](https://github.com/ikelaiah/git-map)
 
-[![Version](https://img.shields.io/badge/Version-1.4.2-2f6fed?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.5.0-2f6fed?style=for-the-badge)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-34d399?style=for-the-badge)](LICENSE)
 [![No Build](https://img.shields.io/badge/Build-none-3bc5a7?style=for-the-badge)](index.html)
 [![Dependencies](https://img.shields.io/badge/Dependencies-none-22c55e?style=for-the-badge)](package.json)
@@ -15,6 +15,8 @@ Git Map is a no-install visual Git sandbox for beginners. It helps you see where
 ## What It Does
 
 ### Flow Map: where am I?
+
+Use the welcome links to learn the daily steps, check Git status, practice branching or recover work. Each page remembers its own dismissed hint. Expand a command card to see when to use it, what changes, how to check the result and what recovery is possible.
 
 The main page maps how Git commands move work between stash, workspace, staging, local history, and remote. It includes focused and full-map views, safe/risky command filtering, a beginner daily path, scenario journeys, and a pasteable `git status` analyzer.
 
@@ -71,7 +73,7 @@ plain JavaScript and no backend.
 | What stops it from sending? | A Content Security Policy in each page: `default-src 'none'; script-src 'self'; connect-src 'none'; form-action 'none'`. The browser blocks network requests, form posts, inline scripts and scripts from any other origin. |
 | Third-party code? | None. No dependencies, CDN, web fonts, analytics or trackers. |
 | Accounts, cookies, telemetry? | None. |
-| What is stored? | `localStorage` keys `git-map-theme` and `git-map-start-here-dismissed`. No pasted text. |
+| What is stored? | `localStorage` keys `git-map-theme` and per-page hint flags (`git-map-hint-flow`, `git-map-hint-branch`, `git-map-hint-panic`). No pasted text. |
 | Who sees the page load? | The host (GitHub Pages, or your own server) logs a normal file request. |
 | Are commands safe to run? | They are examples for you to read, adapt and run yourself. Destructive ones are marked and hidden by **Safe first**. |
 
@@ -99,6 +101,8 @@ The project stays no-build and dependency-free, split by responsibility:
 - `panic.html`: Panic Recovery page shell.
 - `src/styles.css`: theme tokens, layout, and responsive styles.
 - `src/version.js`: shared browser-side version label for the HTML pages.
+- `src/onboarding.js`: independent dismissible tips for each page.
+- `src/command-guide.js`: command spotlight and expandable command explanations.
 - `src/data.js`: Git areas, command flows, before/after previews, status detectors, and scenario journeys.
 - `src/status-matcher.js`: shared matcher for English Git output in the browser and tests.
 - `src/branch-map-model.js`: pure branch sandbox constants, command generators, and validation helpers.

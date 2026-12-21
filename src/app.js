@@ -90,16 +90,6 @@ function commandLabel(command) {
     .replace(" -m \"message\"", "");
 }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
 function renderMapAreas() {
   const zoneEntries = Object.entries(zones);
   mapJumps.innerHTML = zoneEntries.map(([key, zone]) => `
@@ -203,132 +193,8 @@ function isRiskyCommandText(command) {
     .some((tool) => tool.command === command && tool.caution);
 }
 
-function commandUseText(item) {
-  if (isDailyPathCommand(item)) {
-    return "Use it in the daily edit, stage, commit, and share routine.";
-  }
-  if (item.risk === "danger") {
-    return "Use it only after checking status and confirming the changes are safe to rewrite or discard.";
-  }
-  if (item.from === item.to) {
-    return `Use it when you are working inside ${zones[item.from].label}.`;
-  }
-  return `Use it when work needs to move from ${zones[item.from].label} to ${zones[item.to].label}.`;
-}
-
-function commandWatchText(item) {
-  if (item.caution) {
-    return item.caution;
-  }
-  if (isDailyPathCommand(item)) {
-    return "This belongs to the beginner daily path.";
-  }
-  return "Run git status first if you are unsure what Git will change.";
-}
-
-function routePlaceText(item) {
-  const from = zones[item.from];
-  const to = zones[item.to];
-  if (item.from === item.to) {
-    return `${from.place || from.label} loop`;
-  }
-  return `${from.place || from.label} -> ${to.place || to.label}`;
-}
-
 function commandById(commandId) {
   return commands.find((item) => item.id === commandId);
-}
-
-function previewForCommand(item) {
-  if (item?.preview) {
-    return item.preview;
-  }
-  if (!item) {
-    return null;
-  }
-  const from = zones[item.from]?.label || "current state";
-  const to = zones[item.to]?.label || "next state";
-  return {
-    before: item.from === item.to ? `You are working inside ${from}.` : `Work is associated with ${from}.`,
-    after: item.from === item.to ? `${from} changes shape but stays in the same area.` : `Work moves toward ${to}.`,
-    effect: item.note
-  };
-}
-
-function renderPreviewMarkup(item, className = "command-preview") {
-  const preview = previewForCommand(item);
-  if (!preview) {
-    return "";
-  }
-  return `
-    <div class="${className}">
-      <div>
-        <span>Before</span>
-        <p>${escapeHtml(preview.before)}</p>
-      </div>
-      <div>
-        <span>After</span>
-        <p>${escapeHtml(preview.after)}</p>
-      </div>
-      <div>
-        <span>Effect</span>
-        <p>${escapeHtml(preview.effect)}</p>
-      </div>
-    </div>
-  `;
-}
-
-function renderSpotlight(items, commandId) {
-  if (!items.length) {
-    commandSpotlight.hidden = true;
-    commandSpotlight.innerHTML = "";
-    return;
-  }
-
-  const spotlightId = commandId || pinnedCommandId;
-  const item = items.find((candidate) => candidate.id === spotlightId)
-    || items.find((candidate) => isDailyPathCommand(candidate))
-    || items[0];
-  const from = zones[item.from];
-  const to = zones[item.to];
-  const samePlace = item.from === item.to;
-  commandSpotlight.hidden = false;
-  commandSpotlight.style.setProperty("--spot-color", item.color);
-  commandSpotlight.innerHTML = `
-    <div class="spotlight-top">
-      <div>
-        <span class="spotlight-kicker">${isDailyPathCommand(item) ? "Daily route" : "Command route"}</span>
-        <h3>${escapeHtml(item.title)}</h3>
-      </div>
-      <div class="spotlight-route" aria-label="Command route">
-        <span>${escapeHtml(from.label)}</span>
-        <b>${samePlace ? "loop" : "->"}</b>
-        ${samePlace ? "" : `<span>${escapeHtml(to.label)}</span>`}
-      </div>
-    </div>
-    <div class="spotlight-command-row">
-      <code>${escapeHtml(item.command)}</code>
-      <button class="copy-button spotlight-copy" type="button" data-spotlight-copy aria-label="Copy ${escapeHtml(item.command)}">Copy</button>
-    </div>
-    <dl class="spotlight-facts">
-      <div>
-        <dt>Moves through</dt>
-        <dd>${escapeHtml(routePlaceText(item))}</dd>
-      </div>
-      <div>
-        <dt>Use when</dt>
-        <dd>${escapeHtml(commandUseText(item))}</dd>
-      </div>
-      <div>
-        <dt>Watch for</dt>
-        <dd>${escapeHtml(commandWatchText(item))}</dd>
-      </div>
-    </dl>
-    ${renderPreviewMarkup(item, "spotlight-preview")}
-  `;
-  commandSpotlight.querySelector("[data-spotlight-copy]").addEventListener("click", (event) => {
-    copyCommand(item.command, event.currentTarget);
-  });
 }
 
 function updateMapMetrics(commandCount) {
@@ -507,6 +373,25 @@ function visibleCommands() {
   return applyRiskFilter(items);
 }
 
+function renderSpotlight(items, commandId) {
+  if (!items.length) {
+    commandSpotlight.hidden = true;
+    commandSpotlight.innerHTML = "";
+    return;
+  }
+
+  const spotlightId = commandId || pinnedCommandId;
+  const item = items.find((candidate) => candidate.id === spotlightId)
+    || items.find((candidate) => isDailyPathCommand(candidate))
+    || items[0];
+  commandSpotlight.hidden = false;
+  commandSpotlight.style.setProperty("--spot-color", item.color);
+  commandSpotlight.innerHTML = spotlightMarkup(item);
+  commandSpotlight.querySelector("[data-spotlight-copy]").addEventListener("click", (event) => {
+    copyCommand(item.command, event.currentTarget);
+  });
+}
+
 function setActiveCommand(commandId) {
   const activeCommandId = commandId || pinnedCommandId;
   const command = activeCommandId ? commands.find((item) => item.id === activeCommandId) : null;
@@ -568,7 +453,7 @@ function renderCommands() {
         <button class="copy-button" type="button" aria-label="Copy ${escapeHtml(item.command)}">Copy</button>
       </div>
       <p>${escapeHtml(item.note)}</p>
-      ${renderPreviewMarkup(item)}
+      ${renderCommandGuide(item)}
     `;
     li.querySelector(".copy-button").addEventListener("click", (event) => {
       event.stopPropagation();
@@ -578,7 +463,9 @@ function renderCommands() {
     li.addEventListener("focus", () => setActiveCommand(item.id));
     li.addEventListener("mouseleave", () => setActiveCommand(null));
     li.addEventListener("blur", () => setActiveCommand(null));
-    li.addEventListener("click", () => selectCommand(item.id));
+    li.addEventListener("click", (event) => {
+      if (!event.target.closest("details")) selectCommand(item.id);
+    });
     commandList.append(li);
   });
   renderTools();
@@ -824,7 +711,7 @@ function renderJourney() {
     <strong>${escapeHtml(step.title)}</strong>
     ${commandText ? `<code>${escapeHtml(commandText)}</code>` : ""}
     <p>${escapeHtml(step.note)}</p>
-    ${command ? renderPreviewMarkup(command, "journey-preview") : ""}
+    ${command ? renderCommandGuide(command, "journey-preview") : ""}
   `;
   journeySteps.innerHTML = journey.steps.map((item, index) => {
     const itemCommand = item.commandId ? commandById(item.commandId) : null;

@@ -430,133 +430,185 @@ const toolCommands = {
 const commandPreviews = {
   "stash-save": {
     before: "Tracked edits are visible in the workspace and may block a branch switch.",
-    after: "Those edits move onto the stash shelf and the workspace returns to a clean checkout.",
-    effect: "Good for pausing work without making a commit."
+    after: "Those edits move onto the stash shelf and untracked files stay in the workspace.",
+    effect: "Good for pausing work without making a commit.",
+    verify: "git stash list shows the new entry.",
+    undo: "Apply the saved entry with git stash apply --index on a clean tree. Keep it until you verify the result."
   },
   "stash-pop": {
     before: "A stash entry is saved away from the working tree.",
-    after: "The latest stash is applied back into the workspace and removed from the stash list.",
-    effect: "Can create conflicts when the files changed since the stash was made."
+    after: "The latest stash is applied back into the workspace and removed from the stash list on success.",
+    effect: "Can create conflicts when the files changed since the stash was made.",
+    verify: "Check git status and git stash list. A conflict keeps the stash.",
+    undo: "There is no pop abort command. Preserve unrelated edits and resolve conflicts before continuing."
   },
   "stash-apply": {
     before: "A stash entry is saved away from the working tree.",
     after: "The stash content is copied back into the workspace and the stash entry remains available.",
-    effect: "Useful when you want to test the stash before deleting it."
+    effect: "Useful when you want to test the stash before deleting it.",
+    verify: "Check git status and git diff against the stash.",
+    undo: "The stash remains available. Back up local work before reversing any applied edits."
   },
   "stash-untracked": {
     before: "Tracked edits and new untracked files are sitting in the workspace.",
     after: "Both tracked and untracked work are stored in a stash entry.",
-    effect: "Plain git stash leaves untracked files behind; this version includes them."
+    effect: "Plain git stash leaves untracked files behind; this version includes them.",
+    verify: "Inspect git stash show -u --stat and git status.",
+    undo: "Use git stash apply --index on a clean tree. Check new files before dropping the stash."
   },
   "stash-branch": {
     before: "A stash belongs to work that may no longer apply cleanly on the current branch.",
     after: "A new branch is created from the stash base and the stash is applied there.",
-    effect: "Best when shelved work has grown into its own branch."
+    effect: "Best when shelved work has grown into its own branch.",
+    verify: "Check git branch --show-current and git status.",
+    undo: "Save the restored work before switching back with git switch -. A successful restore can drop the stash."
   },
   add: {
     before: "Edits are in the workspace but are not part of the next commit yet.",
     after: "Selected file changes are copied into the staging area.",
-    effect: "Only staged changes become part of the next commit."
+    effect: "Only staged changes become part of the next commit.",
+    verify: "Review git diff --staged for the exact changes.",
+    undo: "With an existing commit, git restore --staged -- <file> unstages it and keeps your edits."
   },
   "restore-staged": {
     before: "Changes are staged and ready to become part of the next commit.",
     after: "Those changes leave staging but remain edited in the workspace.",
-    effect: "Use it to remove accidental files from the next commit."
+    effect: "Use it to remove accidental files from the next commit.",
+    verify: "Check git status and git diff --staged.",
+    undo: "Stage the current file again with git add -- <file>. Use git add -p for selected changes."
   },
   restore: {
     before: "A tracked file has workspace edits you have not committed.",
     after: "That file is reset from the index and the unstaged edits are gone.",
-    effect: "This discards file content, so inspect git diff first."
+    effect: "This discards file content, so inspect git diff first.",
+    verify: "Check git diff -- <file> for remaining edits.",
+    undo: "Git cannot normally recover discarded unstaged edits. Check editor history or backups."
   },
   "restore-all": {
     before: "Tracked files have unstaged workspace edits.",
-    after: "All tracked workspace edits are discarded.",
-    effect: "This is broad; check git diff before running it."
+    after: "Unstaged edits to tracked files under the current directory are discarded.",
+    effect: "This is broad; check git diff before running it.",
+    verify: "Review git status and git diff from the same folder.",
+    undo: "There is no automatic undo for discarded edits. Check backups or editor history."
   },
   commit: {
     before: "The staging area contains the snapshot you want to save.",
     after: "A new local commit records that snapshot in history.",
-    effect: "The commit stays local until you push it."
+    effect: "The commit stays local until you push it.",
+    verify: "Review git show --stat HEAD.",
+    undo: "For a shared commit, use git revert <commit>. For a local mistake, see Panic Recovery."
   },
   "reset-soft": {
     before: "The latest local commit exists in history.",
     after: "The branch moves back one commit and the changes stay staged.",
-    effect: "This rewrites local history; avoid it for commits other people may have pulled."
+    effect: "This rewrites local history; avoid it for commits other people may have pulled.",
+    verify: "Check git log -1 and git diff --staged.",
+    undo: "Find the old tip in git reflog and preserve it with git branch rescue <old-tip>."
   },
   "reset-hard": {
     before: "Tracked workspace or staged changes differ from HEAD.",
     after: "Tracked files and staging match HEAD exactly.",
-    effect: "Uncommitted tracked changes are lost."
+    effect: "Uncommitted tracked changes are lost.",
+    verify: "Check git status and git diff --staged.",
+    undo: "The reflog can help with committed work. Check backups for lost edits."
   },
   switch: {
     before: "Your workspace reflects the current branch.",
     after: "Your workspace updates to match the target branch.",
-    effect: "Git may ask you to commit or stash first if local edits would be overwritten."
+    effect: "Git may ask you to commit or stash first if local edits would be overwritten.",
+    verify: "Confirm the branch with git branch --show-current.",
+    undo: "Save any new edits first, then git switch - returns to the previous branch."
   },
   "switch-create": {
     before: "You are on the current commit of the current branch.",
     after: "A new branch points at that commit and becomes the active branch.",
-    effect: "Use before starting focused work so commits land in the right place."
+    effect: "Use before starting focused work so commits land in the right place.",
+    verify: "Check git branch --show-current and git log -1.",
+    undo: "Use git switch - to go back. Keep the new branch until you verify its commits."
   },
   merge: {
     before: "Two branches have separate lines of work.",
     after: "The source branch changes are integrated into the current branch.",
-    effect: "Git may create a merge commit or stop for conflicts."
+    effect: "Git may create a merge commit or stop for conflicts.",
+    verify: "Inspect git status and git log --graph --oneline.",
+    undo: "During a conflicted merge, use git merge --abort. For a completed merge, verify its parents before reverting."
   },
   rebase: {
     before: "Your branch has commits based on an older branch point.",
     after: "Your commits are replayed on top of another branch.",
-    effect: "This rewrites commit IDs; avoid rebasing shared commits."
+    effect: "This rewrites commit IDs; avoid rebasing shared commits.",
+    verify: "Inspect git status and git log --oneline --graph.",
+    undo: "During a rebase use git rebase --abort. Afterward, locate the previous tip in git reflog."
   },
   "cherry-pick": {
     before: "A useful commit exists on another branch.",
     after: "That change is copied onto the current branch as a new commit.",
-    effect: "Good for moving one fix without merging a whole branch."
+    effect: "Good for moving one fix without merging a whole branch.",
+    verify: "Review git show HEAD and git status.",
+    undo: "During a conflict use git cherry-pick --abort. After success, revert the new commit if needed."
   },
   revert: {
     before: "A committed change exists in history.",
     after: "A new commit reverses that change.",
-    effect: "This is the safest undo for shared history."
+    effect: "This is the safest undo for shared history.",
+    verify: "Check git show HEAD for the inverse change.",
+    undo: "Use git revert --abort during a conflict. After success, reverting the new commit reapplies the change."
   },
   "log-graph": {
     before: "Branch and commit relationships may be unclear.",
     after: "You see a compact graph of all known branches, tags, and commits.",
-    effect: "Use before merge, rebase, cherry-pick, or recovery work."
+    effect: "Use before merge, rebase, cherry-pick, or recovery work.",
+    verify: "Compare the branch labels with git branch -v.",
+    undo: "Read-only. Press q to close the pager."
   },
   blame: {
     before: "A file line changed, but the responsible commit is unknown.",
     after: "Each line is annotated with the last commit that touched it.",
-    effect: "Use for investigation, not for changing files."
+    effect: "Use for investigation, not for changing files.",
+    verify: "Inspect a listed commit with git show <commit>.",
+    undo: "Read-only. Press q to close the pager."
   },
   tag: {
     before: "A commit marks an important point such as a release.",
     after: "A named tag points at that commit.",
-    effect: "Tags are useful for releases and deployment references."
+    effect: "Tags are useful for releases and deployment references.",
+    verify: "Check the tagged commit with git show <name>.",
+    undo: "For a local, unpublished tag only, git tag -d <name> removes the label."
   },
   fetch: {
     before: "Your local view of the remote may be stale.",
     after: "Remote-tracking branches update without changing workspace files.",
-    effect: "Good first step before comparing or deciding whether to pull."
+    effect: "Good first step before comparing or deciding whether to pull.",
+    verify: "Inspect git branch -r and git status.",
+    undo: "No workspace undo is needed. Fetch updates your view of remote history."
   },
   pull: {
     before: "The remote may have commits you do not have locally.",
     after: "Remote commits are fetched and integrated when the result matches the pull strategy.",
-    effect: "With current Git defaults, diverged histories need an explicit rebase or merge choice."
+    effect: "With current Git defaults, diverged histories need an explicit rebase or merge choice.",
+    verify: "Check git status and git log --oneline --graph.",
+    undo: "If interrupted by conflicts, check git status before choosing git merge --abort or git rebase --abort."
   },
   push: {
     before: "Local commits exist that the remote does not have.",
     after: "Those commits are uploaded to the shared remote branch.",
-    effect: "Push publishes your local branch history."
+    effect: "Push publishes your local branch history.",
+    verify: "Compare git rev-parse HEAD with git ls-remote origin refs/heads/<branch> for that destination.",
+    undo: "Coordinate with collaborators. Revert the unwanted commit and push the correction."
   },
   "remote-add": {
     before: "The local repository has no saved remote destination.",
     after: "origin points at the remote URL.",
-    effect: "After this, push and pull can target origin."
+    effect: "After this, push and pull can target origin.",
+    verify: "Check the URL with git remote -v.",
+    undo: "If only the URL is wrong, correct it with git remote set-url origin <url>."
   },
   clone: {
     before: "The project exists only on a remote server.",
     after: "You have a local repository and workspace checked out from that remote.",
-    effect: "This is usually the first command for joining an existing project."
+    effect: "This is usually the first command for joining an existing project.",
+    verify: "Enter the new folder and run git status and git remote -v.",
+    undo: "Cloning leaves the remote unchanged. Save any local work before removing the copied folder."
   }
 };
 

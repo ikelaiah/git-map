@@ -14,7 +14,7 @@
       <div>
         <h1 id="page-title">Branch Map</h1>
         <p class="intro">Experiment safely: create branches from commits, add commits, switch, merge, simulate conflicts, and copy the Git commands that would produce the graph.</p>
-        <aside class="start-here" id="start-here" role="note" hidden>
+        <aside class="start-here" id="start-here" data-hint="branch" role="note" hidden>
           <span class="start-here-icon" aria-hidden="true">👉</span>
           <p class="start-here-text">New here? Click a commit in the graph, then <strong>Create from selected commit</strong> to make your first branch.</p>
           <button class="start-here-dismiss" type="button" id="start-here-dismiss" aria-label="Dismiss start here callout">×</button>
@@ -138,7 +138,7 @@
           <li>Pasted <code>git status</code> output is analysed in this tab and discarded on reload.</li>
           <li>No backend, account, cookies, analytics or third-party scripts. No network requests after the page loads, so it works offline.</li>
           <li>Enforced by the browser: each page's security policy blocks all network connections.</li>
-          <li>Only your theme choice and a dismissed hint are stored, in this browser's <code>localStorage</code>.</li>
+          <li>Only your theme choice and dismissed hints are stored, in this browser's <code>localStorage</code>.</li>
           <li>Commands are text for you to read and run yourself. Risky ones are labelled.</li>
         </ul>
         <p>Check it: DevTools (F12) &rarr; Network stays empty while you use the app.</p>
@@ -147,6 +147,7 @@
   </main>
 
   <script src="src/version.js"></script>
+  <script src="src/onboarding.js"></script>
   <script src="src/branch-map-model.js"></script>
   <script src="src/branch-map.js"></script>
 </body>

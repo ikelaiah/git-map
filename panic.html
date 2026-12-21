@@ -14,6 +14,11 @@
       <div>
         <h1 id="page-title">Panic Recovery</h1>
         <p class="intro">You did something and you are not sure if it is fixable. Answer a few questions and get a safe next command.</p>
+        <aside class="start-here" id="start-here" data-hint="panic" role="note" hidden>
+          <span class="start-here-icon" aria-hidden="true">👉</span>
+          <p class="start-here-text">Start with <a href="#panic-tree">Guided rescue</a> or <a href="#panic-cards">browse fixes</a>. Read the whole fix before copying a command.</p>
+          <button class="start-here-dismiss" type="button" id="start-here-dismiss" aria-label="Dismiss start here callout">×</button>
+        </aside>
         <nav class="page-tabs" aria-label="Git map pages">
           <a href="index.html">Flow Map</a>
           <a href="branch-map.html">Branch Map</a>
@@ -61,7 +66,7 @@
           <li>Pasted <code>git status</code> output is analysed in this tab and discarded on reload.</li>
           <li>No backend, account, cookies, analytics or third-party scripts. No network requests after the page loads, so it works offline.</li>
           <li>Enforced by the browser: each page's security policy blocks all network connections.</li>
-          <li>Only your theme choice and a dismissed hint are stored, in this browser's <code>localStorage</code>.</li>
+          <li>Only your theme choice and dismissed hints are stored, in this browser's <code>localStorage</code>.</li>
           <li>Commands are text for you to read and run yourself. Risky ones are labelled.</li>
         </ul>
         <p>Check it: DevTools (F12) &rarr; Network stays empty while you use the app.</p>
@@ -70,6 +75,7 @@
   </main>
 
   <script src="src/version.js"></script>
+  <script src="src/onboarding.js"></script>
   <script src="src/panic-data.js"></script>
   <script src="src/panic.js"></script>
 </body>

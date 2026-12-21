@@ -1236,33 +1236,24 @@ h1 {
   --cmd-color: var(--spot-color, var(--blue));
 }
 
-.spotlight-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 13px 0 0;
+.command-guide summary {
+  margin-top: 10px;
+  color: var(--blue);
+  font-weight: 750;
+  font-size: 0.85rem;
+  cursor: pointer;
 }
 
-.spotlight-facts div {
-  min-width: 0;
-  border-top: 1px solid var(--line);
-  padding-top: 9px;
+.start-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 4px;
 }
 
-.spotlight-facts dt {
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 900;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-.spotlight-facts dd {
-  margin: 0;
-  color: var(--ink);
-  font-size: 0.84rem;
-  line-height: 1.35;
+.command-guide,
+.spotlight-preview {
+  overflow-wrap: anywhere;
 }
 
 .spotlight-preview,
@@ -1436,7 +1427,7 @@ h1 {
   line-height: 1.38;
 }
 
-.command-card > .command-preview {
+.command-guide .command-preview {
   grid-template-columns: 1fr;
 }
 
@@ -2330,7 +2321,6 @@ h1 {
 
   .command-list,
   .tool-list,
-  .spotlight-facts,
   .spotlight-preview,
   .journey-preview {
     grid-template-columns: 1fr;

@@ -46,12 +46,16 @@ describe("cross-file constants", () => {
     const ALLOWED_KEYS = new Set([
       "git-map-theme",
       "git-helper-theme",
-      "git-map-start-here-dismissed"
+      "git-map-hint-flow",
+      "git-map-hint-branch",
+      "git-map-hint-panic"
     ]);
     const SOURCE_FILES = [
       "src/app.js",
       "src/branch-map.js",
       "src/version.js",
+      "src/onboarding.js",
+      "src/command-guide.js",
       "src/panic.js",
       "src/panic-data.js",
       "src/data.js",

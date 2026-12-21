@@ -126,7 +126,7 @@ if (!data) {
     if (!command.preview || typeof command.preview !== "object") {
       fail(`Command "${command.id}" is missing before/after preview data.`);
     } else {
-      ["before", "after", "effect"].forEach((field) => {
+      ["before", "after", "effect", "verify", "undo"].forEach((field) => {
         if (!isNonEmptyString(command.preview[field])) {
           fail(`Command "${command.id}" preview is missing ${field}.`);
         }
