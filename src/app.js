@@ -566,6 +566,11 @@ function renderStatusHelper() {
   });
 }
 
+function focusPracticeCommand(zone, commandId) {
+  pinnedCommandId = null;
+  focusStatusScenario({ zone, commandId }, { scroll: false });
+}
+
 function focusStatusScenario(scenario, options = {}) {
   centerZoneInMap(scenario.zone);
   selectZone(scenario.zone, { pin: true, force: true });

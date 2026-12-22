@@ -555,6 +555,7 @@ function render() {
   renderGraph();
   renderControls();
   renderHistory();
+  document.dispatchEvent(new Event("branch-map-change"));
 }
 
 themeButtons.forEach((button) => {

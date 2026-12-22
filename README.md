@@ -3,7 +3,7 @@
 [Live Demo](https://ikelaiah.github.io/git-map/)
 [GitHub Repository](https://github.com/ikelaiah/git-map)
 
-[![Version](https://img.shields.io/badge/Version-1.5.0-2f6fed?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.6.0-2f6fed?style=for-the-badge)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-34d399?style=for-the-badge)](LICENSE)
 [![No Build](https://img.shields.io/badge/Build-none-3bc5a7?style=for-the-badge)](index.html)
 [![Dependencies](https://img.shields.io/badge/Dependencies-none-22c55e?style=for-the-badge)](package.json)
@@ -13,6 +13,12 @@
 Git Map is a no-install visual Git sandbox for beginners. It helps you see where your work is, test branch and merge ideas safely, and recover from common Git mistakes with plain-English guidance and real commands.
 
 ## What It Does
+
+### Guided practice
+
+Open **Practice** above either map. [Your first commit](index.html#practice-1) and [Unstage the wrong file](index.html#practice-2) let you try commands with hints and feedback. In [Create a feature branch](branch-map.html#practice), use the graph to create a branch, commit and switch back to main. Undo updates the exercise as well.
+
+Progress lives in memory on the current page. Starting over in Branch Map keeps the graph and asks you to make a fresh branch. Reloading clears the sandbox. All commands are simulated.
 
 ### Flow Map: where am I?
 
@@ -101,6 +107,7 @@ The project stays no-build and dependency-free, split by responsibility:
 - `panic.html`: Panic Recovery page shell.
 - `src/styles.css`: theme tokens, layout, and responsive styles.
 - `src/version.js`: shared browser-side version label for the HTML pages.
+- `src/practice-data.js`, `src/practice-model.js` and `src/practice.js` hold exercises, progress rules and the practice interface.
 - `src/onboarding.js`: independent dismissible tips for each page.
 - `src/command-guide.js`: command spotlight and expandable command explanations.
 - `src/data.js`: Git areas, command flows, before/after previews, status detectors, and scenario journeys.

@@ -2425,3 +2425,97 @@ h1 {
 .privacy-footer p {
   margin: 0;
 }
+
+/* Guided practice */
+.practice {
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.practice > summary {
+  padding: 14px 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.practice > summary span {
+  margin-left: 10px;
+  font-size: .88rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.practice-body {
+  padding: 0 18px 18px;
+}
+
+.practice nav,
+.practice-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.practice a,
+.practice button {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  font-size: .88rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.practice a[aria-current="step"] {
+  background: var(--active-bg);
+  color: var(--active-ink);
+}
+
+.practice :is(button, a):hover {
+  border-color: var(--blue);
+}
+
+.practice-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 18px;
+  padding-top: 16px;
+  line-height: 1.5;
+}
+
+.practice-task p,
+.practice-task h3 {
+  margin: 0 0 10px;
+}
+
+.practice-count {
+  color: var(--green);
+}
+
+.practice-feedback:not(:empty) {
+  padding: 8px 12px;
+  border-left: 3px solid var(--blue);
+  background: var(--panel-soft);
+}
+
+.practice-feedback:empty {
+  margin: 0;
+}
+
+.practice-hint summary {
+  margin: 12px 0 6px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .practice-task { grid-template-columns: minmax(0, 1fr); }
+  .practice nav a, .practice-actions button { width: 100%; text-align: left; }
+}

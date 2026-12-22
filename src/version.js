@@ -1,5 +1,5 @@
 (() => {
-  const version = "1.5.0";
+  const version = "1.6.0";
 
   window.gitMapVersion = version;
 

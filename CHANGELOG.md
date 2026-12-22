@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0] - 2026-12-21
+
+### Added
+
+- Practice staging and committing a file, then learn to unstage a file while keeping its edits.
+- Create a feature branch, make a commit and switch back to main in the existing branch sandbox.
+- Get optional hints, immediate feedback, unlimited retries and a short recap. Practice runs locally without saving progress.
+
 ## [1.5.0] - 2026-12-21
 
 ### Added
