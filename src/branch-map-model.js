@@ -1,5 +1,6 @@
 (() => {
-  const laneGap = 72;
+  // Leave room for commit captions below each node and branch labels above the next lane.
+  const laneGap = 118;
   const startX = 88;
   const commitGap = 130;
   const mainY = 98;

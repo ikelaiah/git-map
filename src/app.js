@@ -93,7 +93,7 @@ function commandLabel(command) {
 function renderMapAreas() {
   const zoneEntries = Object.entries(zones);
   mapJumps.innerHTML = zoneEntries.map(([key, zone]) => `
-    <button class="map-jump" type="button" data-jump-zone="${escapeHtml(key)}" aria-label="Show ${escapeHtml(zone.label)}" style="--jump-color: ${escapeHtml(zone.color)}">${escapeHtml(zone.icon)}</button>
+    <button class="map-jump" type="button" data-jump-zone="${escapeHtml(key)}" aria-label="Show ${escapeHtml(zone.label)}" style="--jump-color: ${escapeHtml(zone.color)}">${escapeHtml(zone.label.replace("Local Workspace", "Workspace").replace(" Area", "").replace(" Repo", ""))}</button>
   `).join("");
   lifelineLabels.innerHTML = zoneEntries
     .map(([, zone]) => `<span>${escapeHtml(zone.label)}</span>`)
@@ -114,18 +114,6 @@ function renderMapAreas() {
       <code>${escapeHtml(zone.command)}</code>
     </article>
   `).join(""));
-}
-
-async function copyCommand(command, button) {
-  try {
-    await navigator.clipboard.writeText(command);
-    button.textContent = "OK";
-    window.setTimeout(() => {
-      button.textContent = "Copy";
-    }, 1200);
-  } catch {
-    button.textContent = "Copy";
-  }
 }
 
 function createSvgElement(name, attributes = {}) {
@@ -366,7 +354,9 @@ function visibleCommands() {
   } else if (!selectedZone) {
     return [];
   } else if (selectedZone === "workspace") {
-    items = commands.filter((item) => workspaceFocusedCommandIds.has(item.id));
+    const daily = [...mainPathCommandIds].map(commandById);
+    const others = commands.filter(item => workspaceFocusedCommandIds.has(item.id) && !isDailyPathCommand(item));
+    items = [...daily, ...others];
   } else {
     items = commands.filter((item) => item.zones.includes(selectedZone));
   }
@@ -388,7 +378,7 @@ function renderSpotlight(items, commandId) {
   commandSpotlight.style.setProperty("--spot-color", item.color);
   commandSpotlight.innerHTML = spotlightMarkup(item);
   commandSpotlight.querySelector("[data-spotlight-copy]").addEventListener("click", (event) => {
-    copyCommand(item.command, event.currentTarget);
+    window.copyGitText(event.currentTarget, item.command);
   });
 }
 
@@ -450,14 +440,14 @@ function renderCommands() {
       </div>
       <div class="command-row">
         <code>${escapeHtml(item.command)}</code>
-        <button class="copy-button" type="button" aria-label="Copy ${escapeHtml(item.command)}">Copy</button>
+        <button class="copy-button" type="button" aria-label="Copy ${escapeHtml(item.command)}">Copy</button><span role="status"></span>
       </div>
       <p>${escapeHtml(item.note)}</p>
       ${renderCommandGuide(item)}
     `;
     li.querySelector(".copy-button").addEventListener("click", (event) => {
       event.stopPropagation();
-      copyCommand(item.command, event.currentTarget);
+      window.copyGitText(event.currentTarget, item.command);
     });
     li.addEventListener("mouseenter", () => setActiveCommand(item.id));
     li.addEventListener("focus", () => setActiveCommand(item.id));
@@ -572,8 +562,9 @@ function focusPracticeCommand(zone, commandId) {
 }
 
 function focusStatusScenario(scenario, options = {}) {
-  centerZoneInMap(scenario.zone);
-  selectZone(scenario.zone, { pin: true, force: true });
+  const zone = commandById(scenario.commandId)?.zones.includes("stash") ? "stash" : scenario.zone;
+  centerZoneInMap(zone);
+  selectZone(zone, { pin: true, force: true });
   if (scenario.commandId && visibleCommands().some((item) => item.id === scenario.commandId)) {
     selectCommand(scenario.commandId, { scroll: options.scroll !== false });
   }
@@ -666,7 +657,7 @@ function commandTextForJourneyStep(step) {
 
 function focusJourneyStep(step) {
   const command = step.commandId ? commandById(step.commandId) : null;
-  const zone = step.zone || command?.from || "workspace";
+  const zone = command?.zones.includes("stash") ? "stash" : step.zone || command?.from || "workspace";
   centerZoneInMap(zone);
   selectZone(zone, { pin: true, force: true });
   if (command && visibleCommands().some((item) => item.id === command.id)) {

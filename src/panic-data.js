@@ -4,14 +4,18 @@ window.panicData = (() => {
       id: "panic-wrong-branch-local",
       title: "I committed to the wrong branch (not pushed yet)",
       reversibility: "caution",
-      diagnosis: "Your commit is on the wrong branch but it only exists on your machine. Nothing is shared yet. This rewrites only local history, but stash restoration can still conflict, so check each step before continuing.",
+      diagnosis: "Only move a single unpublished, non-merge commit with one parent. Stop if you have unfinished work. Save it separately before starting. Stop on any error or conflict.",
       commands: [
+        { command: "git status", note: "Continue only on the wrong branch with a clean working tree, no staged changes and no operation in progress." },
         { command: "git log --oneline -5", note: "Confirm the commit is the most recent one on the wrong branch." },
+        { command: "git branch <backup-branch>", note: "Keep a temporary reference to the original commit. Use a new branch name." },
         { command: "git reset --soft HEAD~1", note: "Undo the commit but keep its changes staged in the index." },
         { command: "git stash push -m \"move wrong-branch commit\"", note: "Save the working tree and index so you can switch branches cleanly." },
         { command: "git switch <correct-branch>", note: "Move to the branch the commit was meant for." },
         { command: "git stash pop --index", note: "Restore the working tree and ask Git to restore the saved staging/index state too. Plain git stash pop restores worktree changes but does not guarantee that they remain staged." },
-        { command: "git commit -m \"<your message>\"", note: "Re-commit on the correct branch." }
+        { command: "git diff --staged", note: "Stop unless the staged changes exactly match the intended commit." },
+        { command: "git commit -m \"<your message>\"", note: "Re-commit on the correct branch." },
+        { command: "git show --stat HEAD", note: "Verify the intended files and branch before sharing." }
       ],
       whyItWorks: "git reset --soft moves the branch tip back one commit while keeping the snapshot staged. A stash records both the working tree and index. The --index option asks Git to reinstate that index snapshot; if it conflicts, resolve and stage the result before committing.",
       avoidNextTime: "Run git status before committing to confirm which branch you are on."
@@ -181,24 +185,48 @@ window.panicData = (() => {
       whyItWorks: "A force push rewrites the remote branch ref; it does not merge the old and new histories. Another clone may still retain the missing commits in its local history or reflog. Naming them on a rescue branch prevents accidental loss, then lets the team compare and deliberately merge or cherry-pick the work before considering any shared-branch rewrite.",
       avoidNextTime: "Use git push --force-with-lease instead of --force; it refuses the push if the remote tip is not what you expected, catching cases where someone else has pushed since your last fetch. Avoid force-pushing shared branches at all when possible."
     },
-    {
-      id: "panic-secrets-committed",
-      title: "I committed a secret or a huge file",
-      reversibility: "danger",
-      diagnosis: "If you have not pushed yet, you can replace the local commit. If you have already pushed a secret, treat it as exposed: rotate it first, then coordinate any history rewrite. Rewriting shared history is disruptive and does not undo the exposure.",
-      commands: [
-        { command: "git log --oneline -3", note: "Confirm whether the bad file is in the most recent commit or further back." },
-        { heading: "If the bad commit has not been pushed:" },
-        { command: "git reset --soft HEAD~1", note: "Local only: undo the last commit, keep changes staged so you can fix the file." },
-        { command: "git restore --staged <file>", note: "Unstage the bad file. Then delete it or add it to .gitignore." },
-        { command: "git commit -m \"<your message>\"", note: "Re-commit without the bad file." },
-        { heading: "If the secret was already pushed: rotate and invalidate it before touching Git history." },
-        { command: "git filter-repo --path <file> --invert-paths", note: "After coordinating with the team, use this separately installed tool (or an equivalent reviewed procedure) to remove the file from history." },
-        { command: "git push --force-with-lease origin <branch>", note: "Only after the rewrite has been reviewed and teammates have been warned. Force-with-lease does not remove copies already fetched or undo secret exposure." }
-      ],
-      whyItWorks: "Until a commit is pushed, it is purely local and can be replaced freely. Once pushed, the commit exists in every clone and on the server; rewriting history is possible with filter-repo, but anyone who pulled the bad commit must reset their clone. For secrets, history rewriting does not undo exposure — it only stops new clones from seeing it.",
-      avoidNextTime: "Keep a .gitignore that excludes credential files (.env, *.pem, service-account-*.json). Consider pre-commit hooks like gitleaks. For large binaries, use Git LFS or a separate artifact store."
-    }
+    ...["secret", "large file"].flatMap((kind) => {
+      const secret = kind === "secret";
+      const id = secret ? "secret" : "large-file";
+      const avoidNextTime = secret
+        ? "Use a secret manager and ignore local credential files before staging."
+        : "Use Git LFS or an artifact store for large files.";
+      return [
+        {
+          id: `panic-${id}-local`,
+          title: `I added a ${kind} in an unpublished commit`,
+          reversibility: "caution",
+          diagnosis: (secret ? "Rotate the credential if exposure is possible. " : "") +
+            "Do not push. This fix only applies to a new file first added in the latest commit, with one parent and other changes to keep. For older, renamed or previously tracked files, stop and get help reviewing history.",
+          commands: [
+            { command: "git status", note: "Stop unless your working tree and index are clean and no operation is in progress." },
+            { command: "git log -1 --format=%H", note: "Note the latest commit ID." },
+            { command: "git log --all --full-history --format=%H -- <file>", note: "Stop unless the only result is that latest ID. Earlier history requires a separate cleanup." },
+            { command: "git rm --cached -- <file>", note: "Keep the local file. Add its path to .gitignore before staging anything else." },
+            { command: "git diff --cached --name-status", note: "Continue only if the sole change is deletion of that file from the index." },
+            { command: "git commit --amend --no-edit", note: "Replace the unpublished commit. Stop if Git reports an empty commit." },
+            { command: "git log --full-history --oneline HEAD -- <file>", note: "Expect no output. Check other refs and previous filenames separately before sharing." }
+          ],
+          whyItWorks: "Amending changes only the tip. It cannot erase a file introduced earlier or remove copies on other branches.",
+          avoidNextTime
+        },
+        {
+          id: `panic-${id}-pushed`,
+          title: `I pushed a ${kind}`,
+          reversibility: "danger",
+          diagnosis: secret
+            ? "Revoke and rotate the credential immediately with its provider. Notify your security contact, review access logs and pause pushes. Removing a file does not revoke a secret."
+            : "Pause pushes and coordinate with the repository owner. Decide whether to migrate the file to Git LFS or remove it from shared history.",
+          commands: [
+            { heading: "After coordinating with the repository owner, inspect the affected history." },
+            { command: "git fetch --all --tags", note: "Update local references to shared branches and tags." },
+            { command: "git log --all --full-history --oneline -- <file>", note: "Identify affected commits and check previous paths too. Have the owner plan and verify any history rewrite with collaborators and the hosting provider." }
+          ],
+          whyItWorks: "Inspection leaves shared history intact. A coordinated rewrite can remove tracked copies, but existing clones and caches can still contain the file.",
+          avoidNextTime
+        }
+      ];
+    })
   ];
 
   const tree = {
@@ -214,12 +242,23 @@ window.panicData = (() => {
             label: "No, only local",
             nextQuestion: "What is wrong with the commit?",
             options: [
-              { id: "committed/local/wrong-branch", label: "It is on the wrong branch", recoveryId: "panic-wrong-branch-local" },
-              { id: "committed/local/on-main", label: "It is on main and should not be", recoveryId: "panic-commit-on-main" },
-              { id: "committed/local/mistake", label: "It includes an unwanted file", recoveryId: "panic-commit-mistake-local" },
-              { id: "committed/local/forgotten", label: "I forgot a file", recoveryId: "panic-forgotten-file" },
-              { id: "committed/local/message", label: "The message is wrong", recoveryId: "panic-commit-message" },
-              { id: "committed/local/secret", label: "It includes a secret or a huge file", recoveryId: "panic-secrets-committed" }
+              {
+                id: "branch", label: "Wrong branch", nextQuestion: "Where did you commit?",
+                options: [
+                  { id: "main", label: "On main by accident", recoveryId: "panic-commit-on-main" },
+                  { id: "other", label: "On another wrong branch", recoveryId: "panic-wrong-branch-local" }
+                ]
+              },
+              {
+                id: "files", label: "Wrong or missing file", nextQuestion: "What happened?",
+                options: [
+                  { id: "secret", label: "I added a secret", recoveryId: "panic-secret-local" },
+                  { id: "large", label: "I added a large file", recoveryId: "panic-large-file-local" },
+                  { id: "mistake", label: "I included another unwanted file", recoveryId: "panic-commit-mistake-local" },
+                  { id: "forgotten", label: "I forgot a file", recoveryId: "panic-forgotten-file" }
+                ]
+              },
+              { id: "message", label: "The message is wrong", recoveryId: "panic-commit-message" }
             ]
           },
           {
@@ -228,7 +267,8 @@ window.panicData = (() => {
             nextQuestion: "What is the problem?",
             options: [
               { id: "committed/pushed/rejected", label: "My push was rejected", recoveryId: "panic-push-rejected" },
-              { id: "committed/pushed/secret", label: "It included a secret or a huge file", recoveryId: "panic-secrets-committed" },
+              { id: "committed/pushed/secret", label: "I pushed a secret", recoveryId: "panic-secret-pushed" },
+              { id: "committed/pushed/large", label: "I pushed a large file", recoveryId: "panic-large-file-pushed" },
               { id: "committed/pushed/force-overwrote", label: "I force-pushed and overwrote a teammate", recoveryId: "panic-force-push-overwrote" }
             ]
           }

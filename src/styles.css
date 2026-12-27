@@ -6,7 +6,7 @@
   --panel-strong: #fffaf1;
   --panel-soft: #fbf3e8;
   --ink: #141b2d;
-  --muted: #687078;
+  --muted: #535b65;
   --line: #ded2c1;
   --line-strong: #c9bca9;
   --track: #e5d9c8;
@@ -17,7 +17,7 @@
   --solid-bg: #141b2d;
   --solid-ink: #ffffff;
   --ribbon-ink: #ffffff;
-  --blue: #2f6fed;
+  --blue: #2157bd;
   --green: #12836f;
   --amber: #b56b12;
   --red: #cf3f49;
@@ -1459,20 +1459,8 @@ h1 {
 }
 
 .legend-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  width: max-content;
-  max-width: 100%;
-  border: 1px solid color-mix(in srgb, var(--blue) 30%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--blue) 9%, var(--panel));
   color: var(--blue);
-  font-size: 0.7rem;
   font-weight: 900;
-  line-height: 1;
-  padding: 5px 7px;
-  white-space: nowrap;
 }
 
 .legend-pill b {
@@ -2000,37 +1988,54 @@ h1 {
 
 .panic-cards {
   display: grid;
-  gap: 18px;
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 900px) {
-  .panic-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .panic-card {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel-strong);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  scroll-margin-top: 24px;
+  padding: 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.panic-card[open] {
+  padding-bottom: 18px;
+}
+
+.panic-card[open] > :not(summary) {
+  max-width: 72ch;
+  margin: 0 0 16px;
 }
 
 .panic-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  cursor: pointer;
+  padding: 16px 0;
+  font-size: 1.05rem;
+  scroll-margin-top: 32px;
 }
 
-.panic-card-header h3 {
-  margin: 0;
-  font-size: 1.05rem;
+.panic-card-header .panic-badge {
+  display: inline-block;
+  margin-left: 6px;
+}
+
+.panic-card.is-recommended {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue);
+}
+
+.recommendation:not([hidden]) {
+  display: block;
+  color: var(--blue);
+  font-size: 0.9rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.panic-question-text {
+  scroll-margin-top: 36px;
 }
 
 .panic-badge {
@@ -2118,11 +2123,6 @@ h1 {
 .panic-avoid p {
   margin: 0;
   color: var(--muted);
-}
-
-.panic-card.is-just-focused {
-  animation: command-card-pulse 1.6s ease-out 2;
-  --cmd-color: var(--blue);
 }
 
 .merge-row {
@@ -2281,7 +2281,7 @@ h1 {
     border: 1px solid color-mix(in srgb, var(--jump-color) 42%, var(--line));
     border-radius: 999px;
     background: color-mix(in srgb, var(--jump-color) 9%, var(--panel));
-    color: var(--jump-color);
+    color: var(--ink);
     cursor: pointer;
     flex: 0 0 auto;
     font: inherit;
@@ -2293,7 +2293,7 @@ h1 {
   .map-jump:focus-visible,
   .map-jump[aria-pressed="true"] {
     border-color: var(--jump-color);
-    background: var(--jump-color);
+    background: var(--active-bg);
     color: var(--active-ink);
     outline: none;
     transform: translateY(-1px);
@@ -2518,4 +2518,89 @@ h1 {
 @media (max-width: 760px) {
   .practice-task { grid-template-columns: minmax(0, 1fr); }
   .practice nav a, .practice-actions button { width: 100%; text-align: left; }
+}
+
+.appearance summary {
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+#branch-error:not(:empty) {
+  display: block;
+  color: var(--warning-ink);
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
+
+.command-row, .spotlight-command-row, .command-history-panel .panel-title-row {
+  flex-wrap: wrap;
+}
+
+.copy-button + [role="status"]:empty {
+  display: none;
+}
+
+.copy-button + [role="status"] {
+  flex-basis: 100%;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.copy-button + [role="status"] code {
+  display: block;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 720px) {
+  .control-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .control-stack .segmented-control button {
+    font-size: clamp(0.74rem, 3.4vw, 0.9rem);
+    padding-inline: 1px;
+  }
+
+  .appearance {
+    grid-column: 1 / -1;
+  }
+
+  .appearance summary {
+    width: fit-content;
+    padding-block: 6px;
+    margin: 0;
+  }
+
+  .map-jumps {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .map-jump {
+    font-size: 0.8rem;
+    padding: 0 7px;
+  }
+}
+
+.branch-controls, .branch-panel, .action-section, .branch-panel label,
+.branch-panel input, .branch-panel select, .command-history li {
+  min-width: 0;
+}
+
+.branch-current, .branch-panel {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 370px) {
+  .control-stack .segmented-control {
+    grid-auto-columns: auto;
+    padding: 2px;
+    gap: 0;
+  }
+
+  .control-stack .segmented-control button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

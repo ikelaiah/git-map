@@ -284,3 +284,38 @@ test("a rejected push succeeds after fetching and deliberately integrating remot
     assert.match(output(second, ["log", "origin/main", "--oneline"]), /second push/);
   });
 });
+
+for (const older of [true, false]) {
+  test(`local file recovery ${older ? "identifies older history" : "removes only the new file from HEAD"}`, { skip: gitSkip }, () => {
+    withTemporaryDirectory(directory => {
+      makeRepository(directory);
+      const file = "sample.env";
+      writeFileSync(path.join(directory, file), "dummy");
+      writeFileSync(path.join(directory, "README.md"), "keep");
+      git(directory, ["add", "."]);
+      git(directory, ["commit", "-m", "add files"]);
+      if (older) git(directory, ["commit", "--allow-empty", "-m", "later"]);
+      const { commands } = panicData.recoveries.find(card => card.id === "panic-secret-local");
+      const inspect = step => output(directory, step.command.split(" ").slice(1).map(arg => arg === "<file>" ? file : arg));
+      assert.equal(inspect(commands[1]) === inspect(commands[2]), !older);
+      if (older) return;
+      runRecovery(directory, "panic-secret-local", { "<file>": file });
+      assert.equal(inspect(commands.at(-1)), "");
+      assert.equal(readText(path.join(directory, file)), "dummy");
+      assert.equal(output(directory, ["show", "HEAD:README.md"]), "keep");
+    });
+  });
+}
+
+test("wrong-branch preflight reveals unrelated staged files before resetting", { skip: gitSkip }, () => {
+  withTemporaryDirectory(directory => {
+    makeRepository(directory);
+    git(directory, ["switch", "-c", "wrong"]);
+    git(directory, ["commit", "--allow-empty", "-m", "move"]);
+    writeFileSync(path.join(directory, "unrelated.txt"), "keep separate");
+    git(directory, ["add", "unrelated.txt"]);
+    const card = panicData.recoveries.find(card => card.id === "panic-wrong-branch-local");
+    assert.match(output(directory, card.commands[0].command.split(" ").slice(1)), /unrelated\.txt/);
+    assert.match(card.diagnosis, /Stop if you have unfinished work/);
+  });
+});

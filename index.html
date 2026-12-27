@@ -13,10 +13,10 @@
     <section class="topbar" aria-labelledby="page-title">
       <div>
         <h1 id="page-title">Flow Map</h1>
-        <p class="intro">See where your work is, what state Git thinks you are in, and which commands move changes between stash, workspace, staging, local history, and remote.</p>
+        <p class="intro">Follow your edits from workspace to staging, local history and remote. Select Stash for temporary storage.</p>
         <aside class="start-here" id="start-here" data-hint="flow" role="note" hidden>
           <span class="start-here-icon" aria-hidden="true">👉</span>
-          <p class="start-here-text"><strong>Start here</strong><span class="start-links"><a href="#daily-path">Learn the daily steps</a><a href="#status-paste">Check my Git status</a><a href="branch-map.html">Practice branching</a><a href="panic.html">Recover work</a></span></p>
+          <p class="start-here-text"><strong>Start here</strong><span class="start-links"><a href="#daily-path">Learn the daily steps</a><a href="#status-paste">Check my Git status</a><a href="branch-map.html#practice">Practice branching</a><a href="panic.html">Recover work</a></span></p>
           <button class="start-here-dismiss" type="button" id="start-here-dismiss" aria-label="Dismiss start here callout">×</button>
         </aside>
         <nav class="page-tabs" aria-label="Git map pages">
@@ -42,14 +42,14 @@
             <button type="button" data-risk-filter="all" aria-pressed="false">Show risky</button>
           </div>
         </div>
-        <div class="control-group">
-          <span class="control-label" id="theme-label">Appearance</span>
+        <details class="appearance" open>
+          <summary class="control-label" id="theme-label">Appearance</summary>
           <div class="segmented-control theme-switch" role="group" aria-labelledby="theme-label">
             <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
             <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
             <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
           </div>
-        </div>
+        </details>
       </div>
     </section>
 
@@ -125,7 +125,7 @@
           <div class="legend-item"><span class="legend-dot" style="--dot: var(--green)"></span><span>Green flows create, inspect, or reshape local history.</span></div>
           <div class="legend-item"><span class="legend-dot" style="--dot: var(--red)"></span><span>Red flows exchange commits with the shared remote.</span></div>
           <div class="legend-item"><span class="legend-dot" style="--dot: var(--violet)"></span><span>Violet flows temporarily store work without committing it.</span></div>
-          <div class="legend-item"><span class="legend-pill"><b>D</b> Daily</span><span>The daily marker highlights the common pull, add, commit, and push flow.</span></div>
+          <div class="legend-item"><span class="legend-pill"><b>D</b></span><span>Daily marker highlights the common pull, add, commit, and push flow.</span></div>
         </div>
         <div class="learn-section" id="daily-path">
           <h3>Beginner Daily Path</h3>
@@ -177,6 +177,7 @@
     </footer>
   </main>
 
+  <script src="src/clipboard.js"></script>
   <script src="src/version.js"></script>
   <script src="src/onboarding.js"></script>
   <script src="src/data.js"></script>
