@@ -33,7 +33,7 @@ function visit(page, localStorage) {
     querySelector: () => ({ addEventListener: (_, handler) => { hint.dismiss = handler; } })
   };
   vm.runInNewContext(read("src/onboarding.js"), {
-    document: { querySelector: () => hint },
+    document: { querySelector: selector => selector === "#start-here" ? hint : null },
     window: { localStorage }
   });
   return hint;

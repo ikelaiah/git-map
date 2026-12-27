@@ -151,10 +151,31 @@ describe("panicData", () => {
     assert.doesNotMatch(text, /push --force-with-lease origin <sha>:<branch>/i);
   });
 
-  it("separates mutually exclusive local and pushed-secret recovery paths", () => {
-    const recovery = panicData.recoveries.find(({ id }) => id === "panic-secrets-committed");
-    const headings = recovery.commands.flatMap(({ heading }) => heading ? [heading] : []);
-    assert.ok(headings.some((heading) => /not been pushed/i.test(heading)));
-    assert.ok(headings.some((heading) => /already pushed/i.test(heading)));
+  it("separates local and published large files and secrets", () => {
+    const committed = panicData.tree.rootOptions.find(option => option.id === "committed");
+    for (const kind of ["secret", "large-file"]) {
+      for (const route of ["local", "pushed"]) {
+        const id = `panic-${kind}-${route}`;
+        const path = committed.options.find(option => option.id === `committed/${route}`);
+        assert.ok(collectTreeLeaves(path.options).some(leaf => leaf.recoveryId === id));
+        const card = panicData.recoveries.find(card => card.id === id);
+        const commands = card.commands.map(step => step.command).filter(Boolean);
+        if (route === "pushed") {
+          assert.ok(commands.every(command => /^git (fetch|log) /.test(command)));
+          if (kind === "secret") assert.match(card.diagnosis, /^Revoke and rotate/);
+        } else {
+          assert.ok(commands.includes("git commit --amend --no-edit"));
+          assert.match(card.commands[2].note, /Stop unless/);
+        }
+      }
+    }
+  });
+
+  it("checks staged work before reset and again before committing", () => {
+    const { commands } = panicData.recoveries.find(card => card.id === "panic-wrong-branch-local");
+    assert.equal(commands[0].command, "git status");
+    assert.match(commands[0].note, /no staged changes/);
+    const commit = commands.findIndex(step => step.command.startsWith("git commit"));
+    assert.equal(commands[commit - 1].command, "git diff --staged");
   });
 });

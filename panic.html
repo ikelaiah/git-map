@@ -28,14 +28,14 @@
         </nav>
       </div>
       <div class="control-stack">
-        <div class="control-group">
-          <span class="control-label" id="theme-label">Appearance</span>
+        <details class="appearance" open>
+          <summary class="control-label" id="theme-label">Appearance</summary>
           <div class="segmented-control theme-switch" role="group" aria-labelledby="theme-label">
             <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
             <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
             <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
           </div>
-        </div>
+        </details>
       </div>
     </section>
 
@@ -74,6 +74,7 @@
     </footer>
   </main>
 
+  <script src="src/clipboard.js"></script>
   <script src="src/version.js"></script>
   <script src="src/onboarding.js"></script>
   <script src="src/panic-data.js"></script>

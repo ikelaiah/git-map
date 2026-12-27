@@ -28,39 +28,36 @@
       .replaceAll("'", "&#39;");
   }
 
-  async function copyToClipboard(text, button) {
-    try {
-      await navigator.clipboard.writeText(text);
-      button.textContent = "OK";
-    } catch {
-      button.textContent = "Copy";
-      return;
+  function renderStep(step) {
+    if (step.heading) {
+      return `<li class="panic-command-heading"><strong>${escapeHtml(step.heading)}</strong></li>`;
     }
-    window.setTimeout(() => { button.textContent = "Copy"; }, 1200);
+    const fields = step.command.match(/<[^>]+>/g);
+    const action = fields ? "Copy template" : "Copy";
+    return `<li>
+      <p>${escapeHtml(step.note)}</p>
+      ${fields ? `<p>Replace each placeholder, including its angle brackets, with your own value: ${escapeHtml(fields.join(", "))}.</p>` : ""}
+      <div class="panic-command-row">
+        <code>${escapeHtml(step.command)}</code>
+        <button class="copy-button" type="button" aria-label="${action} ${escapeHtml(step.command)}">${action}</button>
+        <span role="status"></span>
+      </div>
+    </li>`;
   }
 
   function renderCards() {
     cardList.innerHTML = data.recoveries.map((recovery) => `
-      <article class="panic-card" id="${escapeHtml(recovery.id)}" data-recovery-id="${escapeHtml(recovery.id)}">
-        <header class="panic-card-header">
-          <h3>${escapeHtml(recovery.title)}</h3>
+      <details name="recovery" class="panic-card" id="${escapeHtml(recovery.id)}" data-recovery-id="${escapeHtml(recovery.id)}">
+        <summary class="panic-card-header">
+          <span class="recommendation" hidden>Recommended for your answers</span>
+          <strong>${escapeHtml(recovery.title)}</strong>
           <span class="panic-badge panic-badge-${escapeHtml(recovery.reversibility)}">${escapeHtml(REVERSIBILITY_LABEL[recovery.reversibility] || recovery.reversibility)}</span>
-        </header>
+        </summary>
         <p class="panic-diagnosis"><strong>What happened.</strong> ${escapeHtml(recovery.diagnosis)}</p>
         <div class="panic-section">
           <h4>Fix it</h4>
           <ol class="panic-commands">
-            ${recovery.commands.map((step) => step.heading ? `
-              <li class="panic-command-heading"><strong>${escapeHtml(step.heading)}</strong></li>
-            ` : `
-              <li>
-                <div class="panic-command-row">
-                  <code>${escapeHtml(step.command)}</code>
-                  <button class="copy-button" type="button" data-copy="${escapeHtml(step.command)}" aria-label="Copy ${escapeHtml(step.command)}">Copy</button>
-                </div>
-                <p>${escapeHtml(step.note)}</p>
-              </li>
-            `).join("")}
+            ${recovery.commands.map(renderStep).join("")}
           </ol>
         </div>
         <div class="panic-section">
@@ -71,24 +68,34 @@
           <h4>Avoid next time</h4>
           <p>${escapeHtml(recovery.avoidNextTime)}</p>
         </div>
-      </article>
+        <a href="#panic-tree">Review your answers</a>
+      </details>
     `).join("");
 
-    cardList.querySelectorAll("[data-copy]").forEach((button) => {
-      button.addEventListener("click", () => copyToClipboard(button.dataset.copy, button));
+    cardList.querySelectorAll(".copy-button").forEach((button) => {
+      button.addEventListener("click", () => window.copyGitText(button, button.previousElementSibling.textContent));
     });
   }
 
-  function scrollAndPulse(recoveryId) {
+  function reveal(element) {
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: "start" });
+  }
+
+  function clearRecommendation() {
+    const previous = cardList.querySelector(".is-recommended");
+    if (!previous) return;
+    previous.classList.remove("is-recommended");
+    previous.querySelector(".recommendation").hidden = true;
+    previous.open = false;
+  }
+
+  function recommend(recoveryId) {
     const card = document.getElementById(recoveryId);
-    if (!card) {
-      return;
-    }
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
-    card.classList.remove("is-just-focused");
-    void card.offsetWidth;
-    card.classList.add("is-just-focused");
-    card.addEventListener("animationend", () => card.classList.remove("is-just-focused"), { once: true });
+    card.classList.add("is-recommended");
+    card.querySelector(".recommendation").hidden = false;
+    card.open = true;
+    reveal(card.querySelector("summary"));
   }
 
   function renderStub() {
@@ -96,7 +103,8 @@
       return;
     }
     stubMessage.hidden = false;
-    stubMessage.scrollIntoView({ behavior: "smooth", block: "center" });
+    stubMessage.tabIndex = -1;
+    reveal(stubMessage);
   }
 
   function hideStub() {
@@ -110,7 +118,7 @@
     wrapper.className = "panic-question";
     wrapper.dataset.depth = String(depth);
     wrapper.innerHTML = `
-      <p class="panic-question-text">${escapeHtml(question)}</p>
+      <p tabindex="-1" class="panic-question-text">${escapeHtml(question)}</p>
       <div class="panic-options" role="group" aria-label="${escapeHtml(question)}"></div>
     `;
     const buttonsHost = wrapper.querySelector(".panic-options");
@@ -119,6 +127,7 @@
       button.type = "button";
       button.className = "panic-option";
       button.textContent = option.label;
+      button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => handleAnswer(option, wrapper, depth));
       buttonsHost.append(button);
     });
@@ -131,18 +140,15 @@
         node.remove();
       }
     });
-    treeRoot.querySelectorAll(".panic-option").forEach((button) => {
-      const parentDepth = Number(button.closest(".panic-question")?.dataset.depth || -1);
-      if (parentDepth <= depth) {
-        button.classList.remove("is-selected");
-      }
-    });
+    clearRecommendation();
     hideStub();
   }
 
   function markSelected(questionEl, option) {
     questionEl.querySelectorAll(".panic-option").forEach((button) => {
-      button.classList.toggle("is-selected", button.textContent === option.label);
+      const selected = button.textContent === option.label;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
     });
   }
 
@@ -151,7 +157,7 @@
     markSelected(questionEl, option);
 
     if (option.recoveryId) {
-      scrollAndPulse(option.recoveryId);
+      recommend(option.recoveryId);
       return;
     }
     if (option.stub) {
@@ -161,10 +167,12 @@
     if (option.options && option.nextQuestion) {
       const next = buildQuestion(option.nextQuestion, option.options, depth + 1);
       treeRoot.append(next);
+      reveal(next.querySelector(".panic-question-text"));
     }
   }
 
   function resetTree() {
+    clearRecommendation();
     treeRoot.innerHTML = "";
     hideStub();
     const root = buildQuestion(data.tree.rootQuestion, data.tree.rootOptions, 0);
@@ -172,7 +180,10 @@
   }
 
   if (resetButton) {
-    resetButton.addEventListener("click", resetTree);
+    resetButton.addEventListener("click", () => {
+      resetTree();
+      reveal(treeRoot.querySelector(".panic-question-text"));
+    });
   }
 
   renderCards();

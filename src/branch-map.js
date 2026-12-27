@@ -123,9 +123,6 @@ function selectCommit(commitId) {
   }
   state.selectedCommit = commitId;
   state.selectedBranch = commit.branch;
-  if (branchByName(commit.branch)) {
-    state.currentBranch = commit.branch;
-  }
   render();
 }
 
@@ -133,11 +130,23 @@ function selectBranch(branchName) {
   if (!branchByName(branchName)) {
     return;
   }
+  if (state.currentBranch !== branchName) {
+    pushUndo();
+    addCommandGroup(`Switch to ${branchName}`, [`git switch ${branchName}`], "Only the current branch changes.");
+  }
   state.selectedBranch = branchName;
   state.currentBranch = branchName;
   state.selectedCommit = branchByName(branchName).head;
   render();
 }
+
+function branchError(message = "") {
+  branchNameInput.setAttribute("aria-invalid", String(Boolean(message)));
+  document.querySelector("#branch-error").textContent = message;
+  if (message) branchNameInput.focus();
+}
+
+branchNameInput.addEventListener("input", () => branchError());
 
 function createBranch() {
   const selectedCommit = commitById(state.selectedCommit);
@@ -147,11 +156,11 @@ function createBranch() {
     return;
   }
   if (!branchName) {
-    showHint("Enter a branch name first.");
+    branchError("Enter a valid branch name first.");
     return;
   }
   if (branchByName(branchName)) {
-    showHint(`Branch ${branchName} already exists.`);
+    branchError(`Branch ${branchName} already exists. Try ${uniqueBranchName(defaultBranchName)}.`);
     return;
   }
 
@@ -371,17 +380,9 @@ function reset() {
   render();
 }
 
-async function copyHistory() {
+function copyHistory() {
   const commands = state.commandGroups.flatMap((group) => group.commands).join("\n");
-  try {
-    await navigator.clipboard.writeText(commands);
-    copyHistoryButton.textContent = "OK";
-    window.setTimeout(() => {
-      copyHistoryButton.textContent = "Copy";
-    }, 1200);
-  } catch {
-    copyHistoryButton.textContent = "Copy";
-  }
+  window.copyGitText(copyHistoryButton, commands);
 }
 
 function showHint(message) {
@@ -454,6 +455,7 @@ function renderGraph() {
       class: `branch-label${branch.name === state.currentBranch ? " is-current" : ""}`,
       tabindex: "0",
       role: "button",
+      "aria-pressed": String(branch.name === state.currentBranch),
       "aria-label": `Switch to ${branch.name}`
     });
     label.dataset.branchName = branch.name;
@@ -480,6 +482,7 @@ function renderGraph() {
       class: `commit-node${commit.id === state.selectedCommit ? " is-selected" : ""}${commit.type === "merge" ? " is-merge" : ""}${commit.conflict ? " is-conflict" : ""}`,
       tabindex: "0",
       role: "button",
+      "aria-pressed": String(commit.id === state.selectedCommit),
       "aria-label": `${commit.id}: ${commit.message}`
     });
     group.dataset.commitId = commit.id;
@@ -537,7 +540,7 @@ function renderControls() {
     : `Merge ${state.currentBranch} into main`;
   undoButton.disabled = undoStack.length === 0;
   showHint(state.currentBranch === "main"
-    ? "Click any commit to create a branch from that point, or add another commit to main."
+    ? "Select a commit as the base for a new branch. Select a branch label to switch branches."
     : `Working on ${state.currentBranch}. Add commits, switch branches, or merge it back into main.`);
 }
 
@@ -552,7 +555,15 @@ function renderHistory() {
 }
 
 function render() {
+  const focused = graph.contains(document.activeElement) ? document.activeElement.dataset : null;
   renderGraph();
+  if (focused) {
+    const key = focused.commitId ? "commitId" : "branchName";
+    const target = [...graph.querySelectorAll('[role="button"]')].find(node => node.dataset[key] === focused[key]);
+    target?.focus({ preventScroll: true });
+  }
+  branchError();
+  copyHistoryButton.nextElementSibling.replaceChildren();
   renderControls();
   renderHistory();
   document.dispatchEvent(new Event("branch-map-change"));

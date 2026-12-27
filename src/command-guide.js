@@ -56,7 +56,7 @@ function spotlightMarkup(item) {
     </div>
     <div class="spotlight-command-row">
       <code>${escapeHtml(item.command)}</code>
-      <button class="copy-button spotlight-copy" type="button" data-spotlight-copy aria-label="Copy ${escapeHtml(item.command)}">Copy</button>
+      <button class="copy-button spotlight-copy" type="button" data-spotlight-copy aria-label="Copy ${escapeHtml(item.command)}">Copy</button><span role="status"></span>
     </div>
     <p>${escapeHtml(item.note)}</p>
     ${item.caution ? `<strong class="badge">${escapeHtml(item.caution)}</strong>` : ""}

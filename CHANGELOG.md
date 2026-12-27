@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.7.0] - 2026-12-27
+
+### Panic Recovery
+
+- Get separate guidance for local and pushed secrets or large files. Check for older history and unrelated staged changes before changing a commit.
+- Follow one recommended fix at a time. Keyboard focus moves with each question and the result opens at its safety warning.
+- Identify command templates before copying and select commands manually if clipboard access fails.
+
+### Branch Map
+
+- Select a starting commit without switching branches. Explicit switches now appear in command history and support Undo.
+- See branch name errors next to the input, keep keyboard focus on graph nodes and read branch labels without overlapping commit captions.
+
+### Flow Map and practice
+
+- See the daily command sequence first. Select Stash for temporary work and use compact controls on phones.
+- Open branching practice directly and share the current exercise by URL.
+- Read higher-contrast descriptions, controls and daily markers with an aligned legend.
+
 ## [1.6.0] - 2026-12-21
 
 ### Added

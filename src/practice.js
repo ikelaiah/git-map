@@ -37,7 +37,9 @@
     link.href = lesson.sandbox ? "branch-map.html#practice" : `index.html#practice-${i + 1}`;
     if (Boolean(lesson.sandbox) === onBranchMap) {
       link.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        if (location.hash !== link.hash) history.pushState(null, "", link.hash);
         if (index !== i) restart(i);
         heading.focus();
       });
@@ -125,6 +127,16 @@
   } else {
     restart(location.hash === "#practice-2" ? 1 : 0);
   }
+  window.addEventListener("popstate", () => {
+    if (!onBranchMap) {
+      const target = location.hash === "#practice-2" ? 1 : 0;
+      if (target !== index) restart(target);
+    }
+    if (location.hash.startsWith("#practice")) {
+      panel.open = true;
+      heading.focus();
+    }
+  });
   if (location.hash.startsWith("#practice")) {
     panel.open = true;
     panel.scrollIntoView();

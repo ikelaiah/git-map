@@ -68,7 +68,7 @@ const zones = {
 };
 
 const mainPathCommandIds = new Set(["pull", "add", "commit", "push"]);
-const workspaceFocusedCommandIds = new Set(["stash-save", "stash-untracked", "stash-pop", "stash-apply", "stash-branch", "add", "restore-staged", "restore", "restore-all", "reset-hard", "pull", "commit", "push", "clone", "switch", "switch-create"]);
+const workspaceFocusedCommandIds = new Set(["add", "restore-staged", "restore", "restore-all", "reset-hard", "pull", "commit", "push", "clone", "switch", "switch-create"]);
 const commands = [
   {
     id: "stash-save",
