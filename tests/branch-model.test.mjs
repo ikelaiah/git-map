@@ -59,8 +59,10 @@ describe("gitBranchMapModel", () => {
 
   describe("slugifyBranchName", () => {
     const cases = [
-      ["Feature A", "feature-a"],
+      ["Feature A", "Feature-A"],
       ["/bad//name.lock.", "bad/name-lock"],
+      ["Release/Q1", "Release/Q1"],
+      ["HEAD", ""],
       ["@", ""],
       ["bug@{one}", "bug-one}"]
     ];

@@ -333,14 +333,14 @@ const commands = [
   },
   {
     id: "pull",
-    command: "git pull",
+    command: "git pull --ff-only",
     title: "Bring remote changes in",
     from: "remote",
     to: "workspace",
     color: "var(--red)",
     marker: "arrow-red",
     zones: ["remote", "workspace"],
-    note: "Fetches the configured upstream and integrates it into the current branch. For divergent histories, choose or configure a rebase or merge strategy; --ff-only is a separate explicit safety option."
+    note: "Bring in remote commits only if your branch can move straight ahead. If Git refuses, stop and compare the branches."
   },
   {
     id: "push",
@@ -583,11 +583,11 @@ const commandPreviews = {
     undo: "No workspace undo is needed. Fetch updates your view of remote history."
   },
   pull: {
-    before: "The remote may have commits you do not have locally.",
-    after: "Remote commits are fetched and integrated when the result matches the pull strategy.",
-    effect: "With current Git defaults, diverged histories need an explicit rebase or merge choice.",
+    before: "Your working tree is clean and your branch tracks a remote branch.",
+    after: "Git downloads updates and moves your branch forward if possible.",
+    effect: "Plain git pull can merge or rebase depending on settings. The --ff-only option stops if both branches have new commits.",
     verify: "Check git status and git log --oneline --graph.",
-    undo: "If interrupted by conflicts, check git status before choosing git merge --abort or git rebase --abort."
+    undo: "A refused update leaves your branch in place. After a successful update, inspect git reflog before attempting an undo."
   },
   push: {
     before: "Local commits exist that the remote does not have.",

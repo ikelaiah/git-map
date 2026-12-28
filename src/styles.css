@@ -592,7 +592,7 @@ h1 {
   place-items: center;
   border-radius: 12px;
   background: color-mix(in srgb, var(--zone-color) 12%, var(--panel));
-  color: var(--zone-color);
+  color: var(--ink);
   font-weight: 900;
   font-size: 1.05rem;
 }
@@ -1075,7 +1075,7 @@ h1 {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--journey-color);
+  background: color-mix(in srgb, var(--journey-color) 68%, var(--ink));
   color: var(--ribbon-ink);
   font-size: 0.74rem;
   font-weight: 900;
@@ -1210,7 +1210,7 @@ h1 {
 }
 
 .spotlight-route b {
-  color: var(--spot-color, var(--blue));
+  color: var(--ink);
   flex: 0 0 auto;
 }
 
@@ -1279,7 +1279,7 @@ h1 {
   display: block;
   margin-bottom: 4px;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -1720,7 +1720,8 @@ h1 {
 }
 
 .branch-current {
-  min-width: 142px;
+  min-width: 168px;
+  max-width: 100%;
   height: max-content;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1737,8 +1738,15 @@ h1 {
   text-transform: uppercase;
 }
 
-.branch-current strong {
+.branch-current select {
   display: block;
+  width: 100%;
+  min-height: 44px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 6px;
   margin-top: 3px;
   font-size: 1rem;
 }
@@ -1752,7 +1760,7 @@ h1 {
 .branch-graph {
   display: block;
   width: max(980px, 100%);
-  min-height: 420px;
+  min-height: 0;
 }
 
 .branch-line,
@@ -1818,6 +1826,10 @@ h1 {
 }
 
 .commit-node text {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   fill: var(--muted);
   font-size: 0.72rem;
   font-weight: 800;
@@ -2062,7 +2074,7 @@ h1 {
 
 .panic-badge-danger {
   background: color-mix(in srgb, var(--red) 14%, var(--panel));
-  color: var(--red);
+  color: color-mix(in srgb, var(--red) 62%, var(--ink));
   border: 1px solid color-mix(in srgb, var(--red) 45%, transparent);
 }
 
@@ -2602,5 +2614,210 @@ h1 {
   .control-stack .segmented-control button {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+}
+
+.map-settings {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.map-settings > summary {
+  cursor: pointer;
+  font-weight: 750;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.map-key, .local-note, .template-note, #commit-detail {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 6px 0 10px;
+}
+
+.map-key b, .phone-routes b {
+  display: inline-grid;
+  place-items: center;
+  color: var(--blue);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.phone-routes, .phone-version {
+  display: none;
+}
+
+.return-link {
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--blue);
+  font: inherit;
+  font-weight: 750;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.map-frame > .return-link {
+  position: sticky;
+  bottom: 12px;
+  z-index: 4;
+}
+
+.command-flow:focus-visible .flow-ribbon {
+  stroke: var(--ink);
+  stroke-width: 3px;
+}
+
+.template-note {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+#status-paste::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.command-spotlight > p {
+  max-width: 68ch;
+}
+
+#commit-detail {
+  margin: 0;
+  padding: 10px 18px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.panic-cards > h3 {
+  margin: 14px 0 0;
+}
+
+@media (max-width: 720px) {
+  .flow-page .page-tabs :is(a[target], .app-version), .flow-page .map-shell,
+  .flow-page .intro {
+    display: none;
+  }
+
+  .phone-version {
+    display: block;
+  }
+
+  .flow-page .topbar {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .map-settings > summary {
+    padding-block: 10px;
+    margin: 0;
+  }
+
+  .flow-page .map-jumps {
+    margin-bottom: 0;
+  }
+
+  .phone-routes {
+    display: grid;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    overflow: hidden;
+  }
+
+  .phone-routes p {
+    margin: 0;
+    padding: 12px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .phone-routes button[data-command-id] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    font: inherit;
+    font-size: 0.91rem;
+    border: none;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    background: color-mix(in srgb, var(--route) 5%, var(--panel));
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .phone-routes button[data-command-id]:is([aria-pressed="true"], :focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+    background: color-mix(in srgb, var(--route) 15%, var(--panel));
+  }
+
+  .phone-routes .return-link {
+    margin: 4px;
+  }
+
+  .phone-routes code, .phone-routes span {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .phone-routes b {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  .copy-button, .branch-panel button, .journey-controls button, .return-link,
+  .journey-steps button, .map-jump, .panic-option, .workflow-actions button, .status-helper-action {
+    min-height: 44px;
+  }
+}
+
+.graph-links, #action-result:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.graph-links {
+  padding: 0 18px 8px;
+  background: var(--panel);
+}
+
+.graph-links a, #action-result a {
+  color: var(--blue);
+  padding-block: 10px;
+}
+
+#action-result:not([hidden]) {
+  padding: 8px 12px;
+  background: var(--panel-soft);
+  font-weight: 700;
+}
+
+#quick-merge-note, #selected-merge-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+#quick-merge-note:empty, #selected-merge-note:empty {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .panic-list-header {
+    display: block;
   }
 }

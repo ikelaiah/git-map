@@ -14,7 +14,8 @@
         <div>
           <strong class="practice-count"></strong>
           <p class="practice-goal"></p>
-          <button type="button" class="practice-reset">Start over</button>
+          <button type="button" class="practice-reset">${onBranchMap ? "Restart exercise and keep graph" : "Start over"}</button>
+          ${onBranchMap ? "<p>For a fresh graph, use Reset in Actions before restarting the exercise.</p>" : ""}
         </div>
         <div>
           <p class="practice-feedback" role="status"></p>

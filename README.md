@@ -3,7 +3,7 @@
 [Live Demo](https://ikelaiah.github.io/git-map/)
 [GitHub Repository](https://github.com/ikelaiah/git-map)
 
-[![Version](https://img.shields.io/badge/Version-1.7.0-2f6fed?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.8.0-2f6fed?style=for-the-badge)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-34d399?style=for-the-badge)](LICENSE)
 [![No Build](https://img.shields.io/badge/Build-none-3bc5a7?style=for-the-badge)](index.html)
 [![Dependencies](https://img.shields.io/badge/Dependencies-none-22c55e?style=for-the-badge)](package.json)
@@ -40,16 +40,17 @@ Commands in the app are examples. Replace placeholders such as `<file>`, `<branc
 
 ### Flow Map
 
-- Use **Focused** mode to see the daily commands first. Select **Stash** to explore temporary storage.
+- Use **Focused** mode to see the daily commands first. Select **Stash** to explore temporary storage. On phones, each command shows its starting and ending areas. Expand **Map settings** to change filters.
 - Use **Safe first** to hide destructive commands, or **Show risky** when you want the full map.
 - Follow the **Daily path** markers for the common sync, add, commit, and push flow.
 - Paste real `git status` output into **Paste git status** to detect clean, staged, unstaged, untracked, ahead, behind, diverged, and conflict states.
+- Use **Show on map** and **Back to journey** to inspect a route without losing your step.
 - Step through **Scenario journeys** for common workflows such as careful staging, conflict rescue, rejected push recovery, safe undo, and stash interruptions.
 
 ### Branch Map
 
 - Open **Branch Map** from the page tabs.
-- Click any commit to choose where a new branch should start. Select a branch label to switch branches.
+- Click any commit to choose where a new branch should start. Select a graph label or use **Current branch** to switch branches. Branch names preserve capitalization.
 - Create feature branches, add commits, switch branches, and merge branches visually.
 - Simulate a conflict to see the edit, `git add`, and `git commit` steps Git expects during resolution.
 - Review or copy the generated command history for the graph you built.
@@ -133,7 +134,6 @@ npm test
 - `git add -p`: stage selected hunks instead of whole files.
 - `git commit -m "message"`: save staged changes as a local commit.
 - `git push`: publish local commits to the shared remote branch.
-- `git pull`: fetch and integrate remote commits into the current branch; choose a merge or rebase strategy when histories have diverged.
 - `git pull --ff-only`: fetch and update only when the current branch can fast-forward.
 - `git pull --rebase`: fetch and replay local commits on top of the upstream.
 - `git pull --no-rebase`: fetch and merge the upstream, creating a merge commit when needed.

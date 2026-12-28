@@ -45,8 +45,8 @@
     </li>`;
   }
 
-  function renderCards() {
-    cardList.innerHTML = data.recoveries.map((recovery) => `
+  function recoveryMarkup(recovery) {
+    return `
       <details name="recovery" class="panic-card" id="${escapeHtml(recovery.id)}" data-recovery-id="${escapeHtml(recovery.id)}">
         <summary class="panic-card-header">
           <span class="recommendation" hidden>Recommended for your answers</span>
@@ -70,7 +70,18 @@
         </div>
         <a href="#panic-tree">Review your answers</a>
       </details>
-    `).join("");
+    `;
+  }
+
+  function renderCards() {
+    const groups = new Map();
+    for (const card of data.recoveries) {
+      if (!groups.has(card.group)) groups.set(card.group, []);
+      groups.get(card.group).push(card);
+    }
+    cardList.innerHTML = [...groups].map(([title, cards]) =>
+      `<h3>${escapeHtml(title)}</h3>${cards.map(recoveryMarkup).join("")}`
+    ).join("");
 
     cardList.querySelectorAll(".copy-button").forEach((button) => {
       button.addEventListener("click", () => window.copyGitText(button, button.previousElementSibling.textContent));
