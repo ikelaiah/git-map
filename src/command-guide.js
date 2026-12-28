@@ -37,6 +37,15 @@ function renderCommandGuide(item, className = "command-preview") {
   `;
 }
 
+function commandCopyMarkup(command, spotlight = false) {
+  const fields = command.match(/<[^>]+>|"message"/g);
+  const action = fields ? "Copy template" : "Copy";
+  const extra = spotlight ? ' data-spotlight-copy' : '';
+  return `<button class="copy-button${spotlight ? " spotlight-copy" : ""}" type="button"${extra} aria-label="${action} ${escapeHtml(command)}">${action}</button>
+    <span role="status"></span>
+    ${fields ? `<small class="template-note">Replace ${escapeHtml(fields.join(", "))} with your own value before running.</small>` : ""}`;
+}
+
 function spotlightMarkup(item) {
   const { zones, mainPathCommandIds } = window.gitMapData;
   const from = zones[item.from];
@@ -56,7 +65,7 @@ function spotlightMarkup(item) {
     </div>
     <div class="spotlight-command-row">
       <code>${escapeHtml(item.command)}</code>
-      <button class="copy-button spotlight-copy" type="button" data-spotlight-copy aria-label="Copy ${escapeHtml(item.command)}">Copy</button><span role="status"></span>
+      ${commandCopyMarkup(item.command, true)}
     </div>
     <p>${escapeHtml(item.note)}</p>
     ${item.caution ? `<strong class="badge">${escapeHtml(item.caution)}</strong>` : ""}

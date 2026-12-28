@@ -1,5 +1,5 @@
 (() => {
-  const appearance = document.querySelector(".appearance");
+  const appearance = document.querySelector(".map-settings") || document.querySelector(".appearance");
   if (appearance) {
     const compact = window.matchMedia("(max-width: 720px)");
     const fitControls = () => { appearance.open = !compact.matches; };

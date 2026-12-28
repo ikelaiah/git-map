@@ -28,7 +28,7 @@ describe("panicData", () => {
   it("every recovery has the required fields", () => {
     panicData.recoveries.forEach((recovery) => {
       assert.ok(recovery.id, "recovery.id");
-      ["title", "diagnosis", "whyItWorks", "avoidNextTime"].forEach((field) => {
+      ["group", "title", "diagnosis", "whyItWorks", "avoidNextTime"].forEach((field) => {
         assert.ok(typeof recovery[field] === "string" && recovery[field].trim().length > 0, `${recovery.id} missing ${field}`);
       });
       assert.ok(VALID_REVERSIBILITY.has(recovery.reversibility), `${recovery.id} has unknown reversibility "${recovery.reversibility}"`);

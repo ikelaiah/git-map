@@ -41,6 +41,8 @@ const analyzeStatusButton = document.querySelector("#analyze-status");
 const loadStatusSampleButton = document.querySelector("#load-status-sample");
 const clearStatusButton = document.querySelector("#clear-status");
 const statusAnalysis = document.querySelector("#status-analysis");
+const journeyMap = document.querySelector("#journey-map");
+const phoneRoutes = document.querySelector(".phone-routes");
 const journeyChoice = document.querySelector("#journey-choice");
 const journeyCurrent = document.querySelector("#journey-current");
 const journeySteps = document.querySelector("#journey-steps");
@@ -101,7 +103,7 @@ function renderMapAreas() {
   map.insertAdjacentHTML("beforeend", zoneEntries.map(([key, zone]) => `
     <article class="zone" tabindex="0" data-zone="${escapeHtml(key)}" style="--zone-color: ${escapeHtml(zone.color)}">
       <div class="zone-topline">
-        <div class="zone-icon">${escapeHtml(zone.icon)}</div>
+        <div class="zone-icon" aria-hidden="true">${escapeHtml(zone.icon)}</div>
         <div class="zone-scene place-${escapeHtml(zone.placeType || key)}" aria-hidden="true">
           <span class="place-shape"></span>
           <span>${escapeHtml(zone.place || zone.label)}</span>
@@ -223,7 +225,7 @@ function updateMapJumps() {
 
 function drawLifelines() {
   Object.entries(zones).forEach(([key, zone]) => {
-    const group = createSvgElement("g", { "data-lifeline": key });
+    const group = createSvgElement("g", { "data-lifeline": key, "aria-hidden": "true" });
     const line = createSvgElement("line", {
       x1: zone.x,
       x2: zone.x,
@@ -327,11 +329,11 @@ function drawFlows(items) {
     group.addEventListener("mouseleave", () => setActiveCommand(null));
     group.addEventListener("focus", () => setActiveCommand(item.id));
     group.addEventListener("blur", () => setActiveCommand(null));
-    group.addEventListener("click", () => selectCommand(item.id));
+    group.addEventListener("click", () => selectCommand(item.id, { origin: group }));
     group.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        selectCommand(item.id);
+        selectCommand(item.id, { origin: group });
       }
     });
 
@@ -343,8 +345,26 @@ function drawFlows(items) {
     if (isDailyPathCommand(item)) {
       group.append(dailyMarker, dailyMarkerText);
     }
+    for (const child of group.children) child.setAttribute("aria-hidden", "true");
     svg.append(group);
   });
+}
+
+function renderPhoneRoutes(items) {
+  const zone = zones[selectedZone];
+  phoneRoutes.innerHTML = zone ? `<p>${escapeHtml(zone.description)}</p>` : "";
+  for (const item of items) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.commandId = item.id;
+    button.style.setProperty("--route", item.color);
+    button.innerHTML = `<strong>${escapeHtml(zones[item.from].label)} → ${escapeHtml(zones[item.to].label)}</strong>
+      <code>${escapeHtml(item.label || commandLabel(item.command))}</code>
+      ${isDailyPathCommand(item) ? '<b aria-label="Daily path">D</b>' : ""}
+      ${item.caution ? `<span>${escapeHtml(item.caution)}</span>` : ""}`;
+    button.addEventListener("click", () => selectCommand(item.id, { origin: button }));
+    phoneRoutes.append(button);
+  }
 }
 
 function visibleCommands() {
@@ -370,10 +390,12 @@ function renderSpotlight(items, commandId) {
     return;
   }
 
-  const spotlightId = commandId || pinnedCommandId;
+  const spotlightId = pinnedCommandId || commandId;
   const item = items.find((candidate) => candidate.id === spotlightId)
     || items.find((candidate) => isDailyPathCommand(candidate))
     || items[0];
+  if (!commandSpotlight.hidden && commandSpotlight.dataset.commandId === item.id) return;
+  commandSpotlight.dataset.commandId = item.id;
   commandSpotlight.hidden = false;
   commandSpotlight.style.setProperty("--spot-color", item.color);
   commandSpotlight.innerHTML = spotlightMarkup(item);
@@ -383,7 +405,10 @@ function renderSpotlight(items, commandId) {
 }
 
 function setActiveCommand(commandId) {
-  const activeCommandId = commandId || pinnedCommandId;
+  const activeCommandId = pinnedCommandId || commandId;
+  document.querySelectorAll(".phone-routes button[data-command-id], .command-flow").forEach(el => {
+    el.setAttribute("aria-pressed", String(el.dataset.commandId === pinnedCommandId));
+  });
   const command = activeCommandId ? commands.find((item) => item.id === activeCommandId) : null;
   document.querySelectorAll(".command-flow, .flow-line, .flow-ribbon, .flow-label, .command-card").forEach((el) => {
     const isActive = Boolean(activeCommandId)
@@ -400,15 +425,35 @@ function setActiveCommand(commandId) {
   renderSpotlight(visibleCommands(), activeCommandId);
 }
 
+function addReturnLink(container, origin, label) {
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "return-link";
+  back.textContent = label;
+  back.addEventListener("click", event => {
+    event.stopPropagation();
+    origin.focus({ preventScroll: true });
+    origin.scrollIntoView({ block: "center" });
+    back.remove();
+  });
+  container.append(back);
+  return back;
+}
+
 function selectCommand(commandId, options = {}) {
   pinnedCommandId = commandId;
+  document.querySelectorAll(".return-link").forEach(link => link.remove());
   setActiveCommand(commandId);
   if (options.scroll === false) {
     return;
   }
   const card = commandList.querySelector(`[data-command-id="${commandId}"]`);
   if (card) {
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (options.origin) {
+      addReturnLink(card, options.origin, "Back to " + (options.origin.dataset.commandId ? "map" : "status"));
+    }
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "center" });
     card.classList.remove("is-just-focused");
     void card.offsetWidth;
     card.classList.add("is-just-focused");
@@ -440,7 +485,7 @@ function renderCommands() {
       </div>
       <div class="command-row">
         <code>${escapeHtml(item.command)}</code>
-        <button class="copy-button" type="button" aria-label="Copy ${escapeHtml(item.command)}">Copy</button><span role="status"></span>
+        ${commandCopyMarkup(item.command)}
       </div>
       <p>${escapeHtml(item.note)}</p>
       ${renderCommandGuide(item)}
@@ -453,6 +498,12 @@ function renderCommands() {
     li.addEventListener("focus", () => setActiveCommand(item.id));
     li.addEventListener("mouseleave", () => setActiveCommand(null));
     li.addEventListener("blur", () => setActiveCommand(null));
+    li.addEventListener("keydown", (event) => {
+      if (event.target === li && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        selectCommand(item.id);
+      }
+    });
     li.addEventListener("click", (event) => {
       if (!event.target.closest("details")) selectCommand(item.id);
     });
@@ -551,8 +602,8 @@ function renderStatusHelper() {
     ${hiddenRiskyCount ? `<small>${hiddenRiskyCount} risky option${hiddenRiskyCount === 1 ? "" : "s"} hidden.</small>` : ""}
     <button class="status-helper-action" type="button" data-status-helper-target>Show ${escapeHtml(targetLabel)}</button>
   `;
-  statusHelperResult.querySelector("[data-status-helper-target]").addEventListener("click", () => {
-    focusStatusScenario(scenario);
+  statusHelperResult.querySelector("[data-status-helper-target]").addEventListener("click", (event) => {
+    focusStatusScenario(scenario, { origin: event.currentTarget });
   });
 }
 
@@ -566,7 +617,7 @@ function focusStatusScenario(scenario, options = {}) {
   centerZoneInMap(zone);
   selectZone(zone, { pin: true, force: true });
   if (scenario.commandId && visibleCommands().some((item) => item.id === scenario.commandId)) {
-    selectCommand(scenario.commandId, { scroll: options.scroll !== false });
+    selectCommand(scenario.commandId, options);
   }
 }
 
@@ -630,8 +681,8 @@ function renderStatusAnalysis(matches, hasInput = Boolean(statusPaste?.value.tri
       <button class="status-helper-action" type="button" data-analysis-focus>Take me to <code>${escapeHtml(commandById(scenario.commandId)?.command || "the command")}</code></button>
     </div>
   `;
-  statusAnalysis.querySelector("[data-analysis-focus]").addEventListener("click", () => {
-    focusStatusScenario(scenario);
+  statusAnalysis.querySelector("[data-analysis-focus]").addEventListener("click", (event) => {
+    focusStatusScenario(scenario, { origin: event.currentTarget });
   });
 }
 
@@ -661,20 +712,28 @@ function focusJourneyStep(step) {
   centerZoneInMap(zone);
   selectZone(zone, { pin: true, force: true });
   if (command && visibleCommands().some((item) => item.id === command.id)) {
-    selectCommand(command.id);
+    selectCommand(command.id, { scroll: false });
+    const region = phoneRoutes.offsetWidth ? phoneRoutes : svg;
+    const route = region.querySelector(`[data-command-id="${command.id}"]`);
+    if (!route) return;
+    const frame = document.querySelector(".map-frame");
+    const back = addReturnLink(frame, journeyMap, "Back to journey");
+    if (region === phoneRoutes) route.after(back);
+    route.focus({ preventScroll: true });
+    route.scrollIntoView({ block: "center", inline: "center" });
   }
 }
 
-function setJourneyStep(index, options = {}) {
+function setJourneyStep(index) {
   const journey = currentJourney();
   if (!journey) {
     return;
   }
   activeJourneyStep = Math.max(0, Math.min(index, journey.steps.length - 1));
+  const fromList = document.activeElement.hasAttribute("data-journey-step");
   renderJourney();
-  if (options.focus !== false) {
-    focusJourneyStep(journey.steps[activeJourneyStep]);
-  }
+  if (fromList) journeySteps.querySelector('[aria-current="step"]').focus();
+  if (document.activeElement === document.body) journeyCurrent.focus();
 }
 
 function renderJourneyOptions() {
@@ -701,6 +760,8 @@ function renderJourney() {
   const step = journey.steps[activeJourneyStep] || journey.steps[0];
   const command = step.commandId ? commandById(step.commandId) : null;
   const commandText = commandTextForJourneyStep(step);
+  journeyMap.hidden = !command || command.from === command.to || !applyRiskFilter([command]).length;
+  journeyCurrent.tabIndex = -1;
   journeyCurrent.style.setProperty("--journey-color", command?.color || zones[step.zone]?.color || "var(--blue)");
   journeyCurrent.innerHTML = `
     <span>Step ${activeJourneyStep + 1} of ${journey.steps.length}</span>
@@ -737,6 +798,7 @@ function renderJourney() {
 }
 
 function updateFlows() {
+  document.querySelectorAll(".return-link").forEach(link => link.remove());
   const visible = visibleCommands();
   const visibleMap = visible.filter((item) => item.from !== item.to);
   if (pinnedCommandId && !visible.some((item) => item.id === pinnedCommandId)) {
@@ -746,6 +808,7 @@ function updateFlows() {
   map.classList.toggle("is-everything", displayMode === "all");
   map.classList.toggle("has-selection", displayMode !== "all" && Boolean(selectedZone));
   drawFlows(visibleMap);
+  renderPhoneRoutes(visibleMap);
   const items = new Set(visibleMap.map((item) => item.id));
   document.querySelectorAll("[data-command-id]").forEach((group) => {
     const show = items.has(group.dataset.commandId);
@@ -799,6 +862,7 @@ function selectZone(zone, options = {}) {
     updateFlows();
     return;
   }
+  if (zone !== selectedZone) pinnedCommandId = null;
   selectedZone = zone;
   if (options.pin) {
     pinnedZone = zone;
@@ -813,12 +877,12 @@ function selectZone(zone, options = {}) {
 
 zoneEls.forEach((zone) => {
   zone.addEventListener("mouseenter", () => {
-    if (!pinnedZone) {
+    if (displayMode === "focused" && !pinnedZone && !pinnedCommandId) {
       selectZone(zone.dataset.zone);
     }
   });
   zone.addEventListener("focus", () => {
-    if (!pinnedZone) {
+    if (displayMode === "focused" && !pinnedZone && !pinnedCommandId) {
       selectZone(zone.dataset.zone);
     }
   });
@@ -833,6 +897,11 @@ zoneEls.forEach((zone) => {
 
 modeButtons.forEach((button) => {
   button.addEventListener("click", () => {
+    if (button.dataset.mode === "focused" && !selectedZone) {
+      selectZone("workspace");
+      centerZoneInMap("workspace");
+      return;
+    }
     setMode(button.dataset.mode);
     if (displayMode === "all") {
       selectedZone = null;
@@ -846,6 +915,7 @@ modeButtons.forEach((button) => {
 riskButtons.forEach((button) => {
   button.addEventListener("click", () => {
     setRiskFilter(button.dataset.riskFilter);
+    renderJourney();
     renderStatusHelper();
     analyzeStatus({ focus: false });
     updateFlows();
@@ -870,12 +940,23 @@ if (loadStatusSampleButton && statusPaste) {
 if (clearStatusButton && statusPaste) {
   clearStatusButton.addEventListener("click", () => {
     statusPaste.value = "";
-    renderStatusAnalysis([], false);
+    statusPaste.dispatchEvent(new Event("input"));
     statusPaste.focus();
   });
 }
 
 if (statusPaste) {
+  statusPaste.addEventListener("input", () => {
+    if (statusPaste.value.trim()) {
+      statusAnalysis.textContent = "Status changed. Choose Analyze to refresh the advice.";
+    } else {
+      renderStatusAnalysis([], false);
+    }
+    pinnedCommandId = null;
+    setActiveCommand(null);
+    commandList.querySelector(".return-link")?.remove();
+    commandList.querySelector(".is-just-focused")?.classList.remove("is-just-focused");
+  });
   statusPaste.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
@@ -889,12 +970,10 @@ if (journeyChoice) {
     activeJourneyId = journeyChoice.value;
     activeJourneyStep = 0;
     renderJourney();
-    const journey = currentJourney();
-    if (journey) {
-      focusJourneyStep(journey.steps[0]);
-    }
   });
 }
+
+journeyMap.addEventListener("click", () => focusJourneyStep(currentJourney().steps[activeJourneyStep]));
 
 if (journeyPrevButton) {
   journeyPrevButton.addEventListener("click", () => setJourneyStep(activeJourneyStep - 1));

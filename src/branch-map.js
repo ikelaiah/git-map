@@ -2,7 +2,7 @@ const themeButtons = [...document.querySelectorAll("[data-theme-choice]")];
 const themeStorageKey = "git-map-theme";
 const legacyThemeStorageKey = "git-helper-theme";
 const graph = document.querySelector("#branch-graph");
-const currentBranchLabel = document.querySelector("#current-branch");
+const branchSwitcher = document.querySelector("#current-branch");
 const branchNameInput = document.querySelector("#branch-name");
 const commitMessageInput = document.querySelector("#commit-message");
 const createBranchButton = document.querySelector("#create-branch");
@@ -156,7 +156,11 @@ function createBranch() {
     return;
   }
   if (!branchName) {
-    branchError("Enter a valid branch name first.");
+    branchError("Use a name like feature-login. Avoid empty names, HEAD, @ alone and names made only of separators.");
+    return;
+  }
+  if (branchName !== branchNameInput.value) {
+    branchError(`Spaces or invalid characters need changing. Use “${branchName}” or edit the name and try again.`);
     return;
   }
   if (branchByName(branchName)) {
@@ -216,6 +220,27 @@ function addCommit() {
   render();
 }
 
+function mergeBlocker(sourceName, targetName) {
+  if (sourceName === targetName) return "Choose two different branches.";
+  const source = branchByName(sourceName);
+  const target = branchByName(targetName);
+  if (!source || !target) return "Choose an existing branch.";
+  if (!isAncestor(source.head, target.head)) return "";
+  return source.head === source.base
+    ? `Commit a change on ${source.name} first.`
+    : `${target.name} already contains all commits from ${source.name}.`;
+}
+
+function updateMergeControls() {
+  const quick = state.currentBranch === "main" ? "Switch to another branch first." : mergeBlocker(state.currentBranch, "main");
+  const custom = mergeBlocker(mergeSourceSelect.value, mergeTargetSelect.value);
+  mergeToMainButton.disabled = Boolean(quick);
+  mergeSelectedButton.disabled = Boolean(custom);
+  mergeHelperLabel.textContent = state.branches.length < 2 ? "Create a branch first" : "Combine branch histories";
+  document.querySelector("#quick-merge-note").textContent = state.currentBranch === "main" ? "" : quick;
+  document.querySelector("#selected-merge-note").textContent = custom === quick ? "" : custom;
+}
+
 function mergeToMain() {
   if (state.currentBranch === "main") {
     showHint("Select a feature branch before merging back into main.");
@@ -233,18 +258,14 @@ function mergeSelected() {
 function mergeBranches(sourceName, targetName) {
   const source = branchByName(sourceName);
   const target = branchByName(targetName);
-  if (!source || !target || sourceName === targetName) {
-    showHint("Choose two different branches to merge.");
+  if (mergeBlocker(sourceName, targetName)) {
+    updateMergeControls();
     return;
   }
 
   const sourceHead = commitById(source.head);
   const targetHead = commitById(target.head);
   if (!sourceHead || !targetHead) {
-    return;
-  }
-  if (isAncestor(source.head, target.head)) {
-    showHint(`${source.name} has no commits that ${target.name} needs yet.`);
     return;
   }
   const mergeCommand = isAncestor(target.head, source.head)
@@ -417,10 +438,11 @@ function parentConnection(commit) {
 }
 
 function renderGraph() {
-  const graphWidth = Math.max(980, Math.max(...state.commits.map((commit) => commit.x)) + 150);
-  const graphHeight = Math.max(420, mainY + Math.max(...state.branches.map((branch) => branch.lane)) * laneGap + 150);
+  const compactStart = window.matchMedia("(max-width: 720px)").matches && state.branches.length === 1 && state.commits.length === 3;
+  const graphWidth = compactStart ? 460 : Math.max(980, Math.max(...state.commits.map((commit) => commit.x)) + 150);
+  const graphHeight = compactStart ? 194 : Math.max(340, mainY + Math.max(...state.branches.map((branch) => branch.lane)) * laneGap + 150);
   graph.setAttribute("viewBox", `0 0 ${graphWidth} ${graphHeight}`);
-  graph.style.width = `max(${graphWidth}px, 100%)`;
+  graph.style.width = compactStart ? "100%" : `max(${graphWidth}px, 100%)`;
   graph.innerHTML = "";
   graph.append(
     createSvgElement("title", { id: "graph-title" }),
@@ -493,7 +515,8 @@ function renderGraph() {
     const idText = createSvgElement("text", { x: commit.x, y: commit.y + 35, "text-anchor": "middle" });
     idText.textContent = commit.id;
     const msgText = createSvgElement("text", { x: commit.x, y: commit.y + 53, "text-anchor": "middle" });
-    msgText.textContent = commit.message;
+    const characters = Array.from(commit.message);
+    msgText.textContent = characters.slice(0, 24).join("") + (characters.length > 24 ? "…" : "");
     group.append(idText, msgText);
     group.addEventListener("click", () => selectCommit(commit.id));
     group.addEventListener("keydown", (event) => {
@@ -503,34 +526,41 @@ function renderGraph() {
       }
     });
     graph.append(group);
+    // Keep adjacent labels apart even for wide glyphs. The full message remains
+    // available in the selected commit detail and the node's accessible name.
+    let length = Math.min(24, characters.length);
+    while (length && msgText.getComputedTextLength() > commitGap - 12) {
+      msgText.textContent = characters.slice(0, --length).join("") + "…";
+    }
   });
+  const shell = graph.parentElement;
+  const selected = commitById(state.selectedCommit);
+  document.querySelector("#graph-pan").hidden = shell.scrollWidth <= shell.clientWidth;
+  shell.scrollLeft = selected.x * graph.clientWidth / graphWidth - shell.clientWidth / 2;
 }
 
 function renderControls() {
-  currentBranchLabel.textContent = state.currentBranch;
   const selectedCommit = commitById(state.selectedCommit);
   const branchOptions = state.branches.map((branch) => `<option value="${escapeHtml(branch.name)}">${escapeHtml(branch.name)}</option>`).join("");
+  branchSwitcher.innerHTML = branchOptions;
+  branchSwitcher.value = state.currentBranch;
+  document.querySelector("#commit-detail").textContent = `${selectedCommit.id} · ${selectedCommit.message}`;
   mergeSourceSelect.innerHTML = branchOptions;
   mergeTargetSelect.innerHTML = branchOptions;
   mergeSourceSelect.value = state.currentBranch === "main"
     ? state.branches.find((branch) => branch.name !== "main")?.name || "main"
     : state.currentBranch;
-  mergeTargetSelect.value = state.currentBranch === "main" ? "main" : "main";
+  mergeTargetSelect.value = "main";
   selectedBaseLabel.textContent = selectedCommit
     ? `From ${selectedCommit.id} on ${selectedCommit.branch}`
     : "Select a commit";
   commitTargetLabel.textContent = `On ${state.currentBranch}`;
-  mergeHelperLabel.textContent = state.branches.length < 2
-    ? "Create a branch first"
-    : state.currentBranch === "main"
-      ? "Choose a source below"
-      : `${state.currentBranch} can merge into main`;
+  updateMergeControls();
+  document.querySelector("#branch-from").textContent = `Branch from ${state.selectedCommit}`;
   conflictHelperLabel.textContent = state.branches.some((branch) => branch.name.startsWith(conflictBranchName))
     ? "Add another scenario"
     : "Same-file edits";
   createBranchButton.disabled = !selectedCommit;
-  mergeToMainButton.disabled = state.currentBranch === "main";
-  mergeSelectedButton.disabled = state.branches.length < 2;
   createBranchButton.textContent = selectedCommit
     ? `Create branch from ${selectedCommit.id}`
     : "Select a commit first";
@@ -540,8 +570,8 @@ function renderControls() {
     : `Merge ${state.currentBranch} into main`;
   undoButton.disabled = undoStack.length === 0;
   showHint(state.currentBranch === "main"
-    ? "Select a commit as the base for a new branch. Select a branch label to switch branches."
-    : `Working on ${state.currentBranch}. Add commits, switch branches, or merge it back into main.`);
+    ? "Choose a base commit or switch branches."
+    : `New commits go to ${state.currentBranch}.`);
 }
 
 function renderHistory() {
@@ -555,6 +585,8 @@ function renderHistory() {
 }
 
 function render() {
+  actionResult.hidden = true;
+  backToAction.hidden = true;
   const focused = graph.contains(document.activeElement) ? document.activeElement.dataset : null;
   renderGraph();
   if (focused) {
@@ -573,13 +605,36 @@ themeButtons.forEach((button) => {
   button.addEventListener("click", () => setTheme(button.dataset.themeChoice));
 });
 
-createBranchButton.addEventListener("click", createBranch);
-addCommitButton.addEventListener("click", addCommit);
-mergeToMainButton.addEventListener("click", mergeToMain);
-mergeSelectedButton.addEventListener("click", mergeSelected);
-simulateConflictButton.addEventListener("click", createConflictScenario);
-undoButton.addEventListener("click", undo);
-resetButton.addEventListener("click", reset);
+branchSwitcher.addEventListener("change", () => selectBranch(branchSwitcher.value));
+mergeSourceSelect.addEventListener("change", updateMergeControls);
+mergeTargetSelect.addEventListener("change", updateMergeControls);
+window.matchMedia("(max-width: 720px)").addEventListener("change", renderGraph);
+
+const actionResult = document.querySelector("#action-result");
+const backToAction = document.querySelector("#back-to-action");
+function bindAction(button, action, label) {
+  button.addEventListener("click", () => {
+    const before = undoStack.length;
+    action();
+    if (before === undoStack.length) return;
+    const section = button.closest(".action-section, .utility-row");
+    section.after(actionResult);
+    actionResult.hidden = false;
+    actionResult.querySelector("span").textContent = `${label} · ${state.currentBranch} at ${branchByName(state.currentBranch).head}.`;
+    actionResult.querySelector("a").textContent = `View ${state.selectedCommit} on graph`;
+    backToAction.href = button.disabled ? "#action-result" : "#" + button.id;
+    backToAction.hidden = false;
+    if (!document.querySelector("#practice").open) actionResult.scrollIntoView({ block: "nearest" });
+  });
+}
+
+bindAction(createBranchButton, createBranch, "Branch created");
+bindAction(addCommitButton, addCommit, "Committed");
+bindAction(mergeToMainButton, mergeToMain, "Merged");
+bindAction(mergeSelectedButton, mergeSelected, "Merged");
+bindAction(simulateConflictButton, createConflictScenario, "Scenario created");
+bindAction(undoButton, undo, "Undone");
+bindAction(resetButton, reset, "Reset");
 copyHistoryButton.addEventListener("click", copyHistory);
 
 setTheme(initialTheme());

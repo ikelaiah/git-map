@@ -40,7 +40,6 @@
   function slugifyBranchName(value) {
     const cleaned = value
       .trim()
-      .toLowerCase()
       .replace(/[\x00-\x20\x7f~^:?*[\\]+/g, "-")
       .replace(/@{/g, "-")
       .replace(/\.{2,}/g, ".")
@@ -54,7 +53,7 @@
         .replace(/\.lock$/, "-lock"))
       .filter(Boolean)
       .join("/");
-    return branchName === "@" ? "" : branchName;
+    return ["@", "HEAD"].includes(branchName) ? "" : branchName;
   }
 
   function cleanMessage(value) {

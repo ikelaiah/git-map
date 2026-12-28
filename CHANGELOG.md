@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.8.0] - Unreleased
+
+### Flow Map
+
+- Keep the fast-forward-only pull recommendation consistent through the map, journey and copy controls.
+- Follow complete command routes on phones, with daily commands first and filters under Map settings.
+- Review journey steps in place. Use Show on map to inspect a route, then return to the same step.
+- Editing pasted status clears previous advice. Explicit command selection takes priority over hover.
+- Navigate command routes by keyboard and return to status results. Template buttons explain the values to replace.
+
+### Branch Map and recovery
+
+- See action results beside the controls and check whether a branch has anything to merge before offering the action.
+- Switch branches from Current branch, inspect the full selected commit message and preserve branch name capitalization.
+- Get guidance for invalid branch names and see what restarting practice keeps.
+- Browse recovery instructions by topic, with larger phone controls and higher contrast warning labels.
+
 ## [1.7.0] - 2026-12-27
 
 ### Panic Recovery

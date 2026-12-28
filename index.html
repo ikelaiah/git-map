@@ -8,7 +8,7 @@
   <meta name="description" content="Map where your Git work is, paste git status output, and follow command journeys across stash, workspace, staging, local history, and remote.">
   <link rel="stylesheet" href="src/styles.css">
 </head>
-<body>
+<body class="flow-page">
   <main>
     <section class="topbar" aria-labelledby="page-title">
       <div>
@@ -27,30 +27,33 @@
           <span class="app-version"></span>
         </nav>
       </div>
-      <div class="control-stack">
-        <div class="control-group">
-          <span class="control-label" id="view-label">View</span>
-          <div class="segmented-control mode-switch" role="group" aria-labelledby="view-label">
-            <button type="button" data-mode="focused" aria-pressed="true">Focused</button>
-            <button type="button" data-mode="all" aria-pressed="false">Everything</button>
+      <details class="map-settings" open>
+        <summary>Map settings</summary>
+        <div class="control-stack">
+          <div class="control-group">
+            <span class="control-label" id="view-label">View</span>
+            <div class="segmented-control mode-switch" role="group" aria-labelledby="view-label">
+              <button type="button" data-mode="focused" aria-pressed="true">Focused</button>
+              <button type="button" data-mode="all" aria-pressed="false">Everything</button>
+            </div>
           </div>
+          <div class="control-group">
+            <span class="control-label" id="risk-label">Risk</span>
+            <div class="segmented-control risk-switch" role="group" aria-labelledby="risk-label">
+              <button type="button" data-risk-filter="safe" aria-pressed="true">Safe first</button>
+              <button type="button" data-risk-filter="all" aria-pressed="false">Show risky</button>
+            </div>
+          </div>
+          <details class="appearance" open>
+            <summary class="control-label" id="theme-label">Appearance</summary>
+            <div class="segmented-control theme-switch" role="group" aria-labelledby="theme-label">
+              <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+              <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+              <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+            </div>
+          </details>
         </div>
-        <div class="control-group">
-          <span class="control-label" id="risk-label">Risk</span>
-          <div class="segmented-control risk-switch" role="group" aria-labelledby="risk-label">
-            <button type="button" data-risk-filter="safe" aria-pressed="true">Safe first</button>
-            <button type="button" data-risk-filter="all" aria-pressed="false">Show risky</button>
-          </div>
-        </div>
-        <details class="appearance" open>
-          <summary class="control-label" id="theme-label">Appearance</summary>
-          <div class="segmented-control theme-switch" role="group" aria-labelledby="theme-label">
-            <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-            <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
-            <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
-          </div>
-        </details>
-      </div>
+      </details>
     </section>
 
     <details class="practice" id="practice" data-map="flow">
@@ -60,9 +63,11 @@
     <div class="map-frame">
       <nav class="map-jumps" aria-label="Git area shortcuts"></nav>
 
+      <p class="map-key"><b>D</b> Daily path · Select a command to see what changes.</p>
+      <div class="phone-routes" role="group" aria-label="Command routes"></div>
       <div class="map-shell">
         <section class="git-map" aria-label="Git areas">
-          <svg class="flow-layer" viewBox="0 0 1400 735" preserveAspectRatio="none" aria-hidden="true">
+          <svg class="flow-layer" viewBox="0 0 1400 735" preserveAspectRatio="none" role="group" aria-label="Git command routes">
           </svg>
           <div class="lifeline-labels" aria-hidden="true"></div>
         </section>
@@ -84,7 +89,8 @@
             </div>
           </div>
           <label class="status-input-label" for="status-paste">Status output</label>
-          <textarea id="status-paste" rows="8" spellcheck="false" placeholder="On branch main&#10;Changes not staged for commit:&#10;  modified:   src/app.js"></textarea>
+          <p class="local-note" id="local-note">Analyzed in this tab. Cleared on reload.</p>
+          <textarea id="status-paste" aria-describedby="local-note" rows="8" spellcheck="false" placeholder="On branch main&#10;Changes not staged for commit:&#10;  modified:   src/app.js"></textarea>
           <div class="workflow-actions">
             <button class="status-helper-action" type="button" id="analyze-status">Analyze</button>
             <button type="button" id="load-status-sample">Sample</button>
@@ -97,7 +103,7 @@
           <div class="workflow-card-header">
             <div>
               <h2 id="journey-title">Scenario journeys</h2>
-              <p>Step through common Git situations and watch the map follow the command path.</p>
+              <p>Follow one step at a time. Open the map when you want to see a command in context.</p>
             </div>
             <label class="journey-select-label">
               <span>Journey</span>
@@ -109,6 +115,7 @@
           <div class="journey-controls">
             <button type="button" id="journey-prev">Previous</button>
             <button class="status-helper-action" type="button" id="journey-next">Next step</button>
+            <button type="button" id="journey-map" hidden>Show on map</button>
           </div>
           <ol class="journey-steps" id="journey-steps"></ol>
           <div class="journey-receipt" id="journey-receipt"></div>
@@ -162,6 +169,7 @@
       </section>
     </section>
     <footer class="privacy-footer">
+      <p class="phone-version"><a href="https://github.com/ikelaiah/git-map">GitHub</a> · <span class="app-version"></span></p>
       <details>
         <summary><span aria-hidden="true">🔒</span> Private by design: nothing leaves this page</summary>
         <ul>

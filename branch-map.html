@@ -50,10 +50,16 @@
             <h2 id="stage-title">Branch Graph</h2>
             <p id="stage-hint">Click any commit to create a branch from that point, then add commits or merge it back.</p>
           </div>
-          <div class="branch-current" aria-live="polite">
+          <label class="branch-current">
             <span>Current branch</span>
-            <strong id="current-branch">main</strong>
-          </div>
+            <select id="current-branch"></select>
+          </label>
+        </div>
+        <p id="commit-detail" tabindex="-1" aria-live="polite"></p>
+        <div class="graph-links">
+          <a href="#branch-name" id="branch-from">Branch from c2</a>
+          <a href="#stage-title" id="back-to-action" hidden>Back to action</a>
+          <span id="graph-pan" hidden>Scroll sideways for more commits</span>
         </div>
         <div class="branch-graph-shell">
           <svg class="branch-graph" id="branch-graph" viewBox="0 0 980 420" role="group" aria-labelledby="graph-title graph-desc">
@@ -66,6 +72,10 @@
       <aside class="branch-controls" aria-label="Git branch actions">
         <section class="branch-panel">
           <h2>Actions</h2>
+          <div id="action-result" tabindex="-1" hidden>
+            <span role="status"></span>
+            <a href="#commit-detail">View on graph</a>
+          </div>
 
           <div class="action-section">
             <div class="section-title-row">
@@ -98,6 +108,7 @@
               <span id="merge-helper">Create a branch first</span>
             </div>
             <button type="button" id="merge-to-main">Merge current branch into main</button>
+            <p id="quick-merge-note"></p>
             <div class="merge-row">
               <label>
                 Source
@@ -109,6 +120,7 @@
               </label>
               <button type="button" id="merge-selected">Merge</button>
             </div>
+            <p id="selected-merge-note"></p>
           </div>
 
           <div class="action-section">
@@ -128,10 +140,10 @@
         <section class="branch-panel command-history-panel">
           <div class="panel-title-row">
             <h2>Commands</h2>
-            <button class="copy-button" type="button" id="copy-history">Copy</button>
+            <button class="copy-button" type="button" id="copy-history">Copy template</button>
             <span role="status"></span>
           </div>
-          <p class="command-note"><strong>Commands are examples.</strong> Commit IDs like <code>c2</code> represent the selected commit SHA or ref in a real repository.</p>
+          <p class="command-note"><strong>Commands are examples.</strong> Replace visual IDs like <code>c2</code> with real commit IDs and <code>&lt;file&gt;</code> with a path. Review each line before running it.</p>
           <ol class="command-history" id="command-history" aria-live="polite"></ol>
         </section>
       </aside>

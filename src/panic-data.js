@@ -2,6 +2,7 @@ window.panicData = (() => {
   const recoveries = [
     {
       id: "panic-wrong-branch-local",
+      group: "Local commits",
       title: "I committed to the wrong branch (not pushed yet)",
       reversibility: "caution",
       diagnosis: "Only move a single unpublished, non-merge commit with one parent. Stop if you have unfinished work. Save it separately before starting. Stop on any error or conflict.",
@@ -22,6 +23,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-commit-on-main",
+      group: "Local commits",
       title: "I committed to main by accident (not pushed yet)",
       reversibility: "caution",
       diagnosis: "Only use this for unpublished commits at the tip of main. Save any unfinished work first. Stop if a command fails or you are unsure where main should point.",
@@ -38,6 +40,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-commit-mistake-local",
+      group: "Local commits",
       title: "I included an unwanted file in my last local commit",
       reversibility: "caution",
       diagnosis: "Use this for an unpublished commit with one parent. For a first commit, a merge, or an exposed secret, stop and get specific guidance.",
@@ -53,6 +56,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-forgotten-file",
+      group: "Local commits",
       title: "I forgot a file in my last local commit",
       reversibility: "caution",
       diagnosis: "Only amend an unpublished commit. Anything already staged will also be included.",
@@ -68,6 +72,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-commit-message",
+      group: "Local commits",
       title: "I wrote the wrong message on my last local commit",
       reversibility: "caution",
       diagnosis: "Only change the message if you have not pushed the commit.",
@@ -81,6 +86,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-reset-hard-lost-edits",
+      group: "Lost work",
       title: "I ran git reset --hard and lost my edits",
       reversibility: "danger",
       diagnosis: "git reset --hard discards uncommitted edits. For uncommitted edits, check editor history and backups first. Previously staged content may survive as Git objects. The reflog steps below only help with committed work. Act quickly because reflog entries are temporary.",
@@ -96,6 +102,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-detached-head",
+      group: "Interrupted operations",
       title: "Git says I am in 'detached HEAD' state",
       reversibility: "caution",
       diagnosis: "You checked out a commit, tag, or remote-tracking branch directly instead of a branch. Any commits you make here are not attached to a branch name and can be lost if you switch away without saving them.",
@@ -109,6 +116,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-push-rejected",
+      group: "Pushes and shared history",
       title: "My push was rejected (non-fast-forward)",
       reversibility: "caution",
       diagnosis: "Someone pushed to the same branch after you last pulled. Your local branch is behind the remote, so the remote refuses your push to protect their work. You need to integrate their commits before pushing yours.",
@@ -125,6 +133,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-merge-conflict-abort",
+      group: "Interrupted operations",
       title: "I am stuck in a merge conflict and want out",
       reversibility: "caution",
       diagnosis: "A merge or rebase started, conflicts appeared, and you do not want to resolve them right now. Abort the operation named by git status. These commands return the operation to its pre-start state, but Git may not be able to reconstruct unrelated uncommitted work that was present before it began.",
@@ -140,6 +149,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-lost-stash",
+      group: "Lost work",
       title: "I cannot find work I stashed",
       reversibility: "danger",
       diagnosis: "Stashes have short names like stash@{0} and they shift when you add new ones. If you popped or dropped a stash, it is removed from the list. The recovery window is temporary and recovery is not guaranteed, so investigate immediately.",
@@ -154,6 +164,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-deleted-branch",
+      group: "Lost work",
       title: "I deleted a branch that had unmerged commits",
       reversibility: "caution",
       diagnosis: "Deleting a branch removes its name, not necessarily its commits. A recent reflog may still identify its former tip, but reflog entries and unreachable objects are temporary. Recover it as soon as possible.",
@@ -167,6 +178,7 @@ window.panicData = (() => {
     },
     {
       id: "panic-force-push-overwrote",
+      group: "Pushes and shared history",
       title: "I force-pushed and overwrote someone else's commits",
       reversibility: "danger",
       diagnosis: "Stop making destructive changes. Your force push replaced the remote branch tip and may have dropped commits that are not in your clone. Recovery needs a clone that still has the missing commits and a deliberate plan to integrate them with the current remote history.",
@@ -194,6 +206,7 @@ window.panicData = (() => {
       return [
         {
           id: `panic-${id}-local`,
+          group: "Local commits",
           title: `I added a ${kind} in an unpublished commit`,
           reversibility: "caution",
           diagnosis: (secret ? "Rotate the credential if exposure is possible. " : "") +
@@ -212,6 +225,7 @@ window.panicData = (() => {
         },
         {
           id: `panic-${id}-pushed`,
+          group: "Pushes and shared history",
           title: `I pushed a ${kind}`,
           reversibility: "danger",
           diagnosis: secret
@@ -261,12 +275,12 @@ window.panicData = (() => {
               { id: "message", label: "The message is wrong", recoveryId: "panic-commit-message" }
             ]
           },
+          { id: "committed/rejected", label: "Git rejected my push", recoveryId: "panic-push-rejected" },
           {
             id: "committed/pushed",
             label: "Yes, already pushed",
             nextQuestion: "What is the problem?",
             options: [
-              { id: "committed/pushed/rejected", label: "My push was rejected", recoveryId: "panic-push-rejected" },
               { id: "committed/pushed/secret", label: "I pushed a secret", recoveryId: "panic-secret-pushed" },
               { id: "committed/pushed/large", label: "I pushed a large file", recoveryId: "panic-large-file-pushed" },
               { id: "committed/pushed/force-overwrote", label: "I force-pushed and overwrote a teammate", recoveryId: "panic-force-push-overwrote" }

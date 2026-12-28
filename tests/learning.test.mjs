@@ -56,3 +56,38 @@ test("hints still work for the current visit without browser storage", () => {
   hint.dismiss();
   assert.equal(hint.hidden, true);
 });
+
+test("command copy controls distinguish templates from runnable examples", () => {
+  const context = {};
+  vm.runInNewContext(read("src/command-guide.js"), context);
+  for (const command of ["git add <file>", "git switch <branch>", 'git commit -m "message"']) {
+    const markup = context.commandCopyMarkup(command);
+    assert.match(markup, />Copy template<\/button>/);
+    assert.match(markup, /Replace /);
+    assert.doesNotMatch(markup, /<file>|<branch>/);
+  }
+  assert.match(context.commandCopyMarkup("git pull"), />Copy<\/button>/);
+});
+
+test("the mobile settings disclosure follows viewport changes", () => {
+  const settings = { open: true };
+  let resize;
+  const media = { matches: true, addEventListener: (_, callback) => { resize = callback; } };
+  vm.runInNewContext(read("src/onboarding.js"), {
+    document: { querySelector: selector => selector === ".map-settings" ? settings : null },
+    window: { matchMedia: () => media }
+  });
+  assert.equal(settings.open, false);
+  media.matches = false;
+  resize();
+  assert.equal(settings.open, true);
+});
+
+test("the daily journey and clean-status link use the recommended pull variant", () => {
+  const { gitMapData } = loadBrowserGlobals(["src/data.js"]);
+  const clean = gitMapData.statusScenarios.find(scenario => scenario.id === "clean");
+  const command = gitMapData.commands.find(item => item.id === clean.commandId);
+  assert.equal(command.command, "git pull --ff-only");
+  assert.ok(clean.next.includes(command.command));
+  assert.equal(gitMapData.commandJourneys[0].steps[0].commandId, command.id);
+});
